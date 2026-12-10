@@ -7,6 +7,7 @@ import { GlassButton } from '@/components/liquid-glass'
 import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { DraftMark } from '@/components/site/draft-mark'
 import { FairyLights } from '@/components/site/fairy-lights'
+import { SiteMenu } from '@/components/site/site-menu'
 import { Glow } from '@/components/site/glow'
 import { Letters } from '@/components/site/letters'
 import { wedding } from '@/content/wedding'
@@ -35,8 +36,9 @@ export function Hero() {
       <FairyLights on={520} step={70} count={13} sag={0.42} wire="rgb(251 248 241 / 0.3)" className="-top-2 left-[-10%] h-[7.5rem] w-[120%] opacity-50" />
       <FairyLights on={250} step={55} leaves={GREENS_ON_BLUE} count={17} sag={0.86} wire="rgb(251 248 241 / 0.45)" className="-top-1 -left-4 h-28 w-[calc(100%+2rem)]" />
 
-      <div className="flex min-h-12 items-center justify-end">
+      <div className="flex min-h-12 items-center justify-between">
         <DraftMark className="bg-ivory text-french" />
+        <SiteMenu className="ml-auto" />
       </div>
 
       <p className="enter mt-[clamp(1.5rem,7svh,3.75rem)] text-center text-eyebrow font-medium text-ivory uppercase [--after:650ms]">Join us for the wedding of</p>

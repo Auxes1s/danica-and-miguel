@@ -11,7 +11,6 @@ import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { pullPage, sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'
 import { toast } from '@/components/liquid-glass/glass-toast'
-import { useHideDock } from '@/components/site/dock-state'
 import { wedding } from '@/content/wedding'
 import { formatLongDate, formatShortDate } from '@/lib/format'
 import { PALETTE, SWEEP_COLORS } from '@/lib/palette'
@@ -74,11 +73,10 @@ type Step = 'attending' | 'dinner' | 'extras' | 'review'
 
 /**
  * The reply, one question per screen, like an app: who is coming, dinner, a few extras, and
- * a last look before the slide that sends it. The menu steps aside; Back and Continue sit
+ * a last look before the slide that sends it. Back and Continue sit
  * at the foot of each step.
  */
 export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (saved: SavedReply) => void; onExit: () => void }) {
-  useHideDock()
   const { party } = lookup
   const [draft, setDraft] = useState(() => draftFrom(lookup))
   const [index, setIndex] = useState(0)

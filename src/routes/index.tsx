@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useEffect } from 'react'
 
 import { Closing } from '@/components/home/closing'
 import { DressCode } from '@/components/home/dress-code'
@@ -18,6 +19,27 @@ export const Route = createFileRoute('/')({
  * photos, what to wear (in French Blue), the place, and the RSVP again under the lights.
  */
 function Home() {
+  // The page behind is French Blue while the hero is on screen, so a pull down past the top
+  // shows blue above it; ivory once the hero has gone, so a pull up past the foot shows ivory.
+  useEffect(() => {
+    const html = document.documentElement
+    let frame = 0
+    const update = () => {
+      frame = 0
+      if (scrollY < innerHeight) html.dataset.top = 'blue'
+      else delete html.dataset.top
+    }
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    update()
+    addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(frame)
+      delete html.dataset.top
+    }
+  }, [])
   return (
     <main className="overflow-x-clip">
       <Hero />

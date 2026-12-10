@@ -1,7 +1,6 @@
 import { HeadContent, Outlet, Scripts, createRootRoute, useMatchRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
-import { Dock } from '@/components/site/dock'
 import { NotFound } from '@/components/site/not-found'
 import { UpdatesNotifier } from '@/components/site/updates-notifier'
 import { wedding } from '@/content/wedding'
@@ -69,8 +68,10 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: ReactNode }) {
+  // The home page opens on its French Blue hero: the page behind starts blue (see Home).
+  const home = !!useMatchRoute()({ to: '/' })
   return (
-    <html lang="en" data-theme="light">
+    <html lang="en" data-theme="light" data-top={home ? 'blue' : undefined}>
       <head>
         <HeadContent />
       </head>
@@ -83,15 +84,11 @@ function RootDocument({ children }: { children: ReactNode }) {
 }
 
 function RootLayout() {
-  const home = !!useMatchRoute()({ to: '/' })
   return (
     <>
-      {/* A phone's width, centred: the site is made for phones, and a desktop sees the same column.
-          The menu sits in the page, at the top of the inner pages and the foot of every page (see Dock). */}
+      {/* A phone's width, centred: the site is made for phones, and a desktop sees the same column. */}
       <div className="mx-auto w-full max-w-[30rem]">
-        {!home && <Dock where="top" />}
         <Outlet />
-        <Dock where="bottom" />
       </div>
       <UpdatesNotifier />
     </>

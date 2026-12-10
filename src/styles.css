@@ -48,9 +48,10 @@
     /* What the kit's controls (Switch, Checkbox) bend where nothing is drawn behind them. */
     --glass-surface: var(--color-ivory);
   }
-  /* One plain ivory page, with no theme-color: Safari's bars stay translucent and the page
-     scrolls under them. (Tinting the page background to the section under the top edge made
-     Safari paint solid coloured bands that lagged behind the scroll.) */
+  /* An ivory page, with no theme-color: Safari's bars stay translucent and the page scrolls
+     under them. While the home hero is on screen the page behind is French Blue
+     (data-top="blue", see Home), so pulling down past the top shows blue above the hero, not a
+     white gap under the status bar. */
   html {
     background: var(--color-ivory);
     -webkit-text-size-adjust: 100%;
@@ -59,6 +60,10 @@
        scroll container, so sticky elements keep working. */
     overflow-x: clip;
     scroll-padding-top: 1.5rem;
+  }
+  html[data-top='blue'],
+  html[data-top='blue'] body {
+    background: var(--color-french);
   }
   body {
     overflow-x: clip;
