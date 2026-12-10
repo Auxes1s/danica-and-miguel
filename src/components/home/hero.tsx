@@ -28,10 +28,10 @@ export function Hero() {
     <section
       data-tint="#0072bb"
       aria-labelledby="names"
-      className="pt-safe relative isolate flex min-h-[calc(100lvh+2.5rem)] flex-col overflow-hidden bg-linear-to-b from-french to-[#0a5f9e] px-6 pb-[calc(100lvh_-_100svh_+_4rem)]"
+      className="pt-safe relative isolate flex min-h-[calc(100lvh+2.5rem)] flex-col overflow-hidden bg-linear-to-b from-french via-[#0a5f9e] to-french px-6 pb-[calc(100lvh_-_100svh_+_4rem)]"
     >
       {/* The light of the garland coming up: a wide, low pool kept above the eyebrow (small text reads on pure French Blue). */}
-      <Glow light="warm" strength={0.36} className="light-up -top-28 left-1/2 -z-10 h-56 w-[38rem] -translate-x-1/2 [--after:350ms]" />
+      <Glow light="warm" strength={0.36} className="light-up top-10 left-1/2 -z-10 h-56 w-[38rem] -translate-x-1/2 [--after:350ms]" />
       {/* Two strands, for depth: a far one, fainter and shallower, and the garland in front. */}
       <FairyLights on={520} step={70} count={13} sag={0.42} wire="rgb(251 248 241 / 0.3)" className="-top-2 left-[-10%] h-[7.5rem] w-[120%] opacity-50" />
       <FairyLights on={250} step={55} leaves={GREENS_ON_BLUE} count={17} sag={0.86} wire="rgb(251 248 241 / 0.45)" className="-top-1 -left-4 h-28 w-[calc(100%+2rem)]" />
