@@ -38,7 +38,7 @@ export function Hero() {
 
       <div className="flex min-h-12 items-center justify-between">
         <DraftMark className="bg-ivory text-french" />
-        <SiteMenu className="ml-auto" />
+        <SiteMenu on="blue" className="ml-auto" />
       </div>
 
       <p className="enter mt-[clamp(1.5rem,7svh,3.75rem)] text-center text-eyebrow font-medium text-ivory uppercase [--after:650ms]">Join us for the wedding of</p>
