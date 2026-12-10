@@ -1,0 +1,8 @@
+{
+  "repo": "https://github.com/bilalgursen/liquid-glass.git",
+  "commit": "476bd84cf60d344ce76c76625bfde2ece43bfe4b",
+  "copies": [
+    { "from": "src/components/liquid-glass", "to": "src/components/liquid-glass" },
+    { "from": "skills/liquid-glass", "to": ".claude/skills/liquid-glass" }
+  ]
+}

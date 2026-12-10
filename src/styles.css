@@ -1,0 +1,4 @@
+@import 'tailwindcss';
+
+/* Stack probe: replaced by the real design tokens once the stack is proven. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
