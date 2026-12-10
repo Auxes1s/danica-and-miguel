@@ -1,17 +1,19 @@
 import type { ReactNode } from 'react'
 
 import { DraftMark } from './draft-mark'
+import { Sprig } from './sprig'
 
-/** The top of an inner page: an eyebrow, a serif title and a line under it. */
+/** The top of an inner page: an eyebrow, a serif title in French Blue, a line under it, and a sprig of greenery. */
 export function PageHeader({ eyebrow, title, lead, children }: { eyebrow: string; title: ReactNode; lead?: ReactNode; children?: ReactNode }) {
   return (
-    <header className="pt-safe relative px-5">
+    <header className="pt-safe relative isolate px-5">
+      <Sprig flip className="top-10 -right-6 -z-10 h-36 w-32 opacity-70" />
       <div className="flex min-h-12 items-center justify-between">
-        <p className="enter text-eyebrow font-medium text-ivory-soft uppercase">{eyebrow}</p>
+        <p className="enter text-eyebrow font-medium text-olive uppercase">{eyebrow}</p>
         <DraftMark />
       </div>
-      <h1 className="enter mt-3 font-serif text-display text-ivory [--i:1]">{title}</h1>
-      {lead && <p className="enter mt-3 max-w-[34ch] text-lead text-ivory-soft [--i:2]">{lead}</p>}
+      <h1 className="enter mt-3 font-serif text-display text-french [--i:1]">{title}</h1>
+      {lead && <p className="enter mt-3 max-w-[34ch] text-lead text-ink-soft [--i:2]">{lead}</p>}
       {children}
     </header>
   )

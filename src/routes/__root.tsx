@@ -47,14 +47,13 @@ export const Route = createRootRoute({
       // crawlers only read it at the root of the domain.)
       { name: 'robots', content: 'noindex, nofollow' },
       { name: 'referrer', content: 'strict-origin-when-cross-origin' },
-      { name: 'theme-color', content: '#140b0e' },
-      { name: 'color-scheme', content: 'dark' },
+      { name: 'theme-color', content: '#fbf8f1' },
+      { name: 'color-scheme', content: 'light' },
       // Added to the Home Screen, it opens like an app: full screen, its own name.
       { name: 'mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-capable', content: 'yes' },
-      { name: 'apple-mobile-web-app-title', content: 'M & D' },
-      // The page runs under the status bar (pt-safe keeps content clear of it).
-      { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
+      { name: 'apple-mobile-web-app-title', content: 'DM' },
+      { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
       { property: 'og:title', content: TITLE },
       { property: 'og:description', content: 'RSVP, details and updates.' },
       { property: 'og:type', content: 'website' },
@@ -73,7 +72,7 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="dark">
+    <html lang="en" data-theme="light">
       <head>
         <HeadContent />
       </head>

@@ -33,21 +33,23 @@ export const wedding = {
   draft: true,
 
   couple: {
-    first: 'Miguel',
-    second: 'Danica',
-    hashtag: '[#MiguelAndDanica]',
+    // Danica first, always: "Danica & Miguel", monogram "DM".
+    first: 'Danica',
+    second: 'Miguel',
+    monogram: 'DM',
+    hashtag: '[#DanicaAndMiguel]',
   },
 
-  /** PLACEHOLDER date and time: the countdown and the calendar file read them. */
-  startsAt: '2027-06-12T16:00:00+08:00',
-  endsAt: '2027-06-12T23:00:00+08:00',
+  /** The date is confirmed: Friday, July 9, 2027. The times are PLACEHOLDERS. */
+  startsAt: '2027-07-09T16:00:00+08:00',
+  endsAt: '2027-07-09T23:00:00+08:00',
   /** PLACEHOLDER: the wedding's own timezone. Every time on the site is shown in it. */
   timeZone: 'Asia/Manila',
   city: '[City, Province]',
 
   rsvp: {
     /** PLACEHOLDER: the last moment a reply (or a change to one) is accepted. */
-    deadline: '2027-04-30T23:59:59+08:00',
+    deadline: '2027-05-31T23:59:59+08:00',
     /** Who guests contact when their code doesn't work. */
     help: '[Text or email us: contact to be confirmed]',
     /**
@@ -91,7 +93,7 @@ export const wedding = {
   schedule: [
     {
       id: 'ceremony',
-      startsAt: '2027-06-12T16:00:00+08:00',
+      startsAt: '2027-07-09T16:00:00+08:00',
       title: 'Ceremony',
       venueId: 'ceremony',
       description: '[What happens, and anything guests should know: arrive early, unplugged ceremony, …]',
@@ -99,14 +101,14 @@ export const wedding = {
     },
     {
       id: 'cocktails',
-      startsAt: '2027-06-12T17:30:00+08:00',
+      startsAt: '2027-07-09T17:30:00+08:00',
       title: 'Cocktail hour',
       venueId: 'reception',
       description: '[Drinks, music, photos]',
     },
     {
       id: 'reception',
-      startsAt: '2027-06-12T19:00:00+08:00',
+      startsAt: '2027-07-09T19:00:00+08:00',
       title: 'Dinner & dancing',
       venueId: 'reception',
       description: '[Dinner, toasts, first dance, and the dance floor until late]',
@@ -128,13 +130,13 @@ export const wedding = {
   attire: {
     code: '[Dress code]',
     description: '[One or two lines on what to wear: fabrics, shoes for grass or sand, the weather]',
-    /** PLACEHOLDER: the colours guests are invited to wear, as hex. */
+    /** The wedding's colour is French Blue (confirmed); the shades around it are PLACEHOLDERS. */
     palette: [
-      { name: '[Colour]', hex: '#6b1e2e' },
-      { name: '[Colour]', hex: '#c8643b' },
-      { name: '[Colour]', hex: '#f0a35e' },
-      { name: '[Colour]', hex: '#f2cfc0' },
-      { name: '[Colour]', hex: '#8e9f86' },
+      { name: 'French Blue', hex: '#0072bb' },
+      { name: '[Shade]', hex: '#0a3d6e' },
+      { name: '[Shade]', hex: '#8ec0ec' },
+      { name: '[Shade]', hex: '#dfe7f3' },
+      { name: '[Shade]', hex: '#f6f2ea' },
     ],
     avoid: '[Anything to avoid, for example white or ivory]',
   },

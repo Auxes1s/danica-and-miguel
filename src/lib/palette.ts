@@ -4,14 +4,14 @@
  * in step with the `--color-*` values in styles.css.
  */
 export const PALETTE = {
-  night: '#140b0e',
-  ivory: '#f6ecdf',
-  champagne: '#e9d3a6',
-  rose: '#e2a6ad',
-  berry: '#b04a5e',
-  wine: '#7a2236',
-  ember: '#e8935c',
+  night: '#060c18',
+  ivory: '#f6f2ea',
+  /** The wedding's official colour. */
+  french: '#0072bb',
+  sky: '#8ec0ec',
+  deep: '#0a3d6e',
+  pearl: '#dfe7f3',
 } as const
 
 /** The wave that turns the page when an RSVP is sent, from its back to its front: deep, vivid, light, pale. */
-export const SWEEP_COLORS = ['#3a0f1c', PALETTE.berry, PALETTE.rose, '#f3dfc0']
+export const SWEEP_COLORS = [PALETTE.deep, PALETTE.french, PALETTE.sky, '#eaf3fc']

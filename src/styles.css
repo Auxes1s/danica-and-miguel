@@ -3,9 +3,9 @@
 @import '@fontsource/instrument-serif/400-italic.css';
 @import '@fontsource-variable/geist/wght.css';
 
-/* The site is one theme, dark and candlelit. The kit's components style themselves with `dark:`,
-   which Tailwind ties to the OS by default: bind it to <html data-theme="dark"> (__root.tsx) so
-   every guest sees the same thing, whatever their phone is set to. */
+/* The site is one light theme. The kit's components style themselves with `dark:`, which Tailwind
+   ties to the OS by default: bind it to an attribute the site controls (<html data-theme="light">,
+   __root.tsx) so every guest sees the same thing, whatever their phone is set to. */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 @theme {
@@ -13,20 +13,20 @@
   /* Display only: names, page titles, section headings. One weight (400) and its italic. */
   --font-serif: 'Instrument Serif', ui-serif, Georgia, 'Times New Roman', serif;
 
-  /* "Candlelight": a PLACEHOLDER palette until the couple picks theirs. Change the values here
+  /* The wedding's theme: French Blue and Ivory White, with greenery and warm fairy lights for
+     accents. Relaxed, minimalist, rustic, elegant but not overly formal. Change the values here
      (and the hex copies in lib/palette.ts) and the whole site follows. Text tokens clear 4.5:1
-     on night and night-2. */
-  --color-night: #140b0e; /* the page */
-  --color-night-2: #21131a; /* raised panels */
-  --color-night-3: #2d1921; /* the tab bar, pills */
-  --color-ivory: #f6ecdf; /* text */
-  --color-ivory-soft: #c2b2a6; /* secondary text, 9:1 */
-  --color-champagne: #e9d3a6; /* the accent: calls to action, highlights */
-  --color-gold: #c7a15a; /* hairlines and small marks */
-  --color-rose: #e2a6ad; /* italic accents */
-  --color-berry: #b04a5e; /* controls that carry white: switches, the selected pill */
-  --color-wine: #7a2236; /* deep fills */
-  --color-ember: #e8935c; /* warm light */
+     on ivory and linen; ivory on french is 4.9:1. */
+  --color-ivory: #fbf8f1; /* the page: ivory white */
+  --color-linen: #f2ece0; /* raised panels, a touch of rustic linen */
+  --color-french: #0072bb; /* the official colour: headings, buttons, the selected tab */
+  --color-french-deep: #0b4f86; /* French Blue for small text on ivory, 7.9:1 */
+  --color-sky: #a9cdee; /* pale French Blue: glows, soft fills */
+  --color-ink: #16324f; /* body text: a deep blue ink, never black */
+  --color-ink-soft: #546a80; /* secondary text, 5.2:1 */
+  --color-sage: #9aab8a; /* greenery, light */
+  --color-olive: #5d6f45; /* greenery, deep (5.2:1: small text too) */
+  --color-glow: #ffcf7f; /* warm fairy light */
 
   --text-eyebrow: 0.6875rem;
   --text-eyebrow--line-height: 1.4;
@@ -44,34 +44,39 @@
 
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
     /* What the kit's controls (Switch, Checkbox) bend where nothing is drawn behind them. */
-    --glass-surface: var(--color-night);
+    --glass-surface: var(--color-ivory);
     /* The floating tab bar: its height, its gap to the screen's edge, and the room content keeps clear of it. */
-    --dock-h: 3rem;
+    --dock-h: 4rem;
     --dock-gap: max(env(safe-area-inset-bottom), 0.75rem);
     --dock-room: calc(var(--dock-h) + var(--dock-gap) + 1.5rem);
   }
   html {
-    background: var(--color-night);
+    background: var(--color-ivory);
     -webkit-text-size-adjust: 100%;
+    /* Greenery and lights hang past the edges on purpose: never let them widen the page (a phone
+       would zoom out to fit, and the fixed tab bar would slide off the bottom). `clip` makes no
+       scroll container, so sticky elements keep working. */
+    overflow-x: clip;
     scroll-padding-top: 1.5rem;
   }
   body {
+    overflow-x: clip;
     min-height: 100dvh;
-    background: var(--color-night);
-    color: var(--color-ivory);
+    background: var(--color-ivory);
+    color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
   ::selection {
-    background: color-mix(in srgb, var(--color-rose) 40%, transparent);
+    background: color-mix(in srgb, var(--color-sky) 60%, transparent);
   }
   /* One focus style for the whole site. */
   :focus-visible {
-    outline: 2px solid var(--color-champagne);
+    outline: 2px solid var(--color-french);
     outline-offset: 2px;
   }
   a,
@@ -177,4 +182,18 @@ html:not([data-sweep])::view-transition-old(root),
 html:not([data-sweep])::view-transition-new(root) {
   animation-duration: 0.42s;
   animation-timing-function: var(--ease-soft);
+}
+
+/* A fairy light breathing: its halo brightens and dims, each light at its own pace (`--d`). */
+@utility twinkle {
+  animation: twinkle 3.2s ease-in-out infinite alternate;
+  animation-delay: var(--d, 0s);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.45;
+  }
 }

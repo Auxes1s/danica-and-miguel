@@ -1,11 +1,11 @@
 import type { CSSProperties } from 'react'
 
-/** The lights of the scene, as rgb triples: candle, rose, wine, champagne. */
+/** The lights of the scene, as rgb triples: French Blue, its pale sky, the warm of fairy lights, and greenery. */
 const LIGHTS = {
-  ember: '232 147 92',
-  rose: '226 120 140',
-  wine: '150 40 70',
-  champagne: '233 211 166',
+  french: '0 114 187',
+  sky: '169 205 238',
+  warm: '255 207 127',
+  sage: '154 171 138',
 } as const
 
 /**

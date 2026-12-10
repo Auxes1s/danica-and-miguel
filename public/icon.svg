@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
-  <!-- Two drops, one body: the couple's mark. Champagne on night; the shapes stay inside the
+  <!-- Two drops, one body: the couple's mark. Ivory on French Blue; the shapes stay inside the
        maskable safe zone (the middle 80 %), so Android can crop the icon to any shape. -->
-  <rect width="512" height="512" fill="#140b0e"/>
-  <g fill="#e9d3a6">
+  <rect width="512" height="512" fill="#0072bb"/>
+  <g fill="#f6f2ea">
     <circle cx="200" cy="256" r="92"/>
     <circle cx="322" cy="256" r="78"/>
     <path d="M236 171C255 196 275 200 295 183L295 329C275 312 255 316 236 341Z"/>
   </g>
-  <circle cx="352" cy="214" r="14" fill="#e2a6ad"/>
+  <circle cx="352" cy="214" r="14" fill="#ffcf7f"/>
 </svg>

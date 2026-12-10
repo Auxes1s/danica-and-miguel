@@ -84,7 +84,7 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
           title={
             anyone ? (
               <>
-                See you <em className="text-rose">there!</em>
+                See you <em className="text-french">there!</em>
               </>
             ) : (
               'We’ll miss you'
@@ -100,11 +100,11 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
               <GlassButton size="lg" tint={0.35} onClick={() => setView({ kind: 'form', lookup: view.lookup })}>
                 Change our reply
               </GlassButton>
-              <p className="px-1 text-center text-sm text-ivory-soft">Plans change: you can update it until {formatShortDate(wedding.rsvp.deadline)}.</p>
+              <p className="px-1 text-center text-sm text-ink-soft">Plans change: you can update it until {formatShortDate(wedding.rsvp.deadline)}.</p>
             </div>
           )}
-          {rsvpBackend().kind === 'demo' && <p className="text-center text-sm text-ivory-soft">Preview mode: this reply is kept on this device only.</p>}
-          <button type="button" className="mx-auto py-2 text-sm text-ivory-soft underline underline-offset-4" onClick={() => setView({ kind: 'find' })}>
+          {rsvpBackend().kind === 'demo' && <p className="text-center text-sm text-ink-soft">Preview mode: this reply is kept on this device only.</p>}
+          <button type="button" className="mx-auto py-2 text-sm text-ink-soft underline underline-offset-4" onClick={() => setView({ kind: 'find' })}>
             Not {party.label}? Use another code
           </button>
         </div>
@@ -118,7 +118,7 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
       <PageHeader eyebrow="RSVP" title="Kindly reply" lead={`For everyone on your invitation, by ${formatLongDate(wedding.rsvp.deadline)}.`} />
       <div className="px-5">
         {view.kind === 'boot' ? (
-          <p className="mt-10 animate-pulse text-ivory-soft" aria-live="polite">
+          <p className="mt-10 animate-pulse text-ink-soft" aria-live="polite">
             Opening your invitation…
           </p>
         ) : (

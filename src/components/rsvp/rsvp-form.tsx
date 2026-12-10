@@ -127,14 +127,14 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="pt-safe flex items-center gap-3 px-5">
-        <GlassButton size="md" material="tinted" aria-label="Close the RSVP" className="w-10 bg-night-3 !px-0 text-ivory" onClick={onExit}>
+        <GlassButton size="md" material="tinted" aria-label="Close the RSVP" className="w-10 bg-white !px-0 text-ink" onClick={onExit}>
           <HugeiconsIcon icon={Cancel01Icon} />
         </GlassButton>
-        <p className="min-w-0 flex-1 truncate text-sm font-medium text-ivory">{party.label}</p>
+        <p className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{party.label}</p>
       </header>
       <div className="mt-4 flex gap-1.5 px-5" aria-hidden>
         {steps.map((s, i) => (
-          <span key={s} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= at ? 'bg-champagne' : 'bg-ivory/10'}`} />
+          <span key={s} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= at ? 'bg-french' : 'bg-ivory/10'}`} />
         ))}
       </div>
       <p className="sr-only" aria-live="polite">
@@ -147,8 +147,8 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
             <StepTitle title="Will you join us?" lead={`${formatLongDate(wedding.startsAt)} · ${wedding.city}`} />
             <ul className="mt-6 flex flex-col gap-3">
               {party.guests.map((g) => (
-                <li key={g.id} className="flex items-center justify-between gap-3 rounded-[1.75rem] bg-night-2/80 py-3 pr-3 pl-5">
-                  <p className="min-w-0 font-serif text-2xl leading-tight text-ivory">{g.name}</p>
+                <li key={g.id} className="flex items-center justify-between gap-3 rounded-[1.75rem] bg-linen/85 py-3 pr-3 pl-5">
+                  <p className="min-w-0 font-serif text-2xl leading-tight text-ink">{g.name}</p>
                   <GlassTabs
                     aria-label={`Is ${g.name} coming?`}
                     size="lg"
@@ -158,7 +158,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
                       { value: 'yes', label: 'Yes' },
                       { value: 'no', label: 'No' },
                     ]}
-                    highlightClassName="bg-berry"
+                    highlightClassName="bg-white"
                     className="shrink-0"
                   />
                 </li>
@@ -194,11 +194,11 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
                 })}
               {party.plusOneAllowed && (
                 <Card title="Bringing a guest?">
-                  <Switch label="Yes, I’m bringing someone" checked={draft.bringing} onChange={(bringing) => set({ bringing })} color={PALETTE.berry} theme="dark" />
+                  <Switch label="Yes, I’m bringing someone" checked={draft.bringing} onChange={(bringing) => set({ bringing })} color={PALETTE.french} theme="light" />
                   {draft.bringing && (
                     <>
                       <Field name="plus-one" className="flex flex-col gap-2">
-                        <FieldLabel className="px-1 text-sm font-medium text-ivory">Their name</FieldLabel>
+                        <FieldLabel className="px-1 text-sm font-medium text-ink">Their name</FieldLabel>
                         <GlassInput size="lg" tint={0.38} autoComplete="off" maxLength={LIMITS.plusOneName} value={draft.plusOne.name} onValueChange={(name) => set({ plusOne: { ...draft.plusOne, name } })} clearLabel="Clear name" className="w-full" />
                       </Field>
                       {wedding.rsvp.meals && (
@@ -225,12 +225,12 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
             <div className="mt-6 flex flex-col gap-6">
               {anyone && (
                 <Field name="song" className="flex flex-col gap-2">
-                  <FieldLabel className="px-1 text-sm font-medium text-ivory">A song that gets you dancing</FieldLabel>
+                  <FieldLabel className="px-1 text-sm font-medium text-ink">A song that gets you dancing</FieldLabel>
                   <GlassInput size="lg" tint={0.38} autoComplete="off" maxLength={LIMITS.song} placeholder="Artist – song" value={draft.song} onValueChange={(song) => set({ song })} clearLabel="Clear song" className="w-full" />
                 </Field>
               )}
               <div className="flex flex-col gap-2">
-                <label htmlFor="rsvp-note" className="px-1 text-sm font-medium text-ivory">
+                <label htmlFor="rsvp-note" className="px-1 text-sm font-medium text-ink">
                   A note for us
                 </label>
                 <textarea
@@ -240,11 +240,11 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
                   value={draft.message}
                   onChange={(e) => set({ message: e.target.value })}
                   placeholder="Wishes, advice, a memory…"
-                  className="w-full resize-none rounded-[1.5rem] border border-ivory/10 bg-night-2/80 p-4 text-base text-ivory placeholder:text-ivory-soft/70 focus:border-champagne/40 focus:outline-none"
+                  className="w-full resize-none rounded-[1.5rem] border border-ink/10 bg-linen/85 p-4 text-base text-ink placeholder:text-ink-soft/70 focus:border-french/40 focus:outline-none"
                 />
               </div>
               <Field name="email" className="flex flex-col gap-2">
-                <FieldLabel className="px-1 text-sm font-medium text-ivory">Email, for news about the day</FieldLabel>
+                <FieldLabel className="px-1 text-sm font-medium text-ink">Email, for news about the day</FieldLabel>
                 <GlassInput size="lg" tint={0.38} type="email" inputMode="email" autoComplete="email" maxLength={LIMITS.email} placeholder="you@example.com" value={draft.email} onValueChange={(email) => set({ email })} clearLabel="Clear email" className="w-full" />
               </Field>
             </div>
@@ -262,20 +262,20 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
       </section>
 
       {/* Where the thumb is: Back, and Continue or the slide that sends the reply. */}
-      <footer className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[30rem] bg-linear-to-t from-night via-night/95 to-night/0 px-5 pt-10 pb-[max(env(safe-area-inset-bottom),1rem)]">
+      <footer className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[30rem] bg-linear-to-t from-ivory via-ivory/95 to-ivory/0 px-5 pt-10 pb-[max(env(safe-area-inset-bottom),1rem)]">
         {problem && (
-          <p role="alert" className="mb-3 text-center text-sm font-medium text-champagne">
+          <p role="alert" className="mb-3 text-center text-sm font-medium text-french">
             {problem}
           </p>
         )}
         <div className="flex items-center gap-2">
-          <GlassButton size="lg" material="tinted" aria-label={at === 0 ? 'Close the RSVP' : 'Back'} className="w-12 shrink-0 bg-night-3 !px-0 text-ivory" onClick={back}>
+          <GlassButton size="lg" material="tinted" aria-label={at === 0 ? 'Close the RSVP' : 'Back'} className="w-12 shrink-0 bg-white !px-0 text-ink" onClick={back}>
             <HugeiconsIcon icon={ArrowLeft02Icon} />
           </GlassButton>
           {step === 'review' ? (
             <SendSlide code={party.code} reply={reply} onSent={onSent} />
           ) : (
-            <GlassButton size="lg" material="tinted" className="flex-1 bg-champagne text-night" icon={<HugeiconsIcon icon={ArrowRight02Icon} />} onClick={next}>
+            <GlassButton size="lg" material="tinted" className="flex-1 bg-french text-ivory" icon={<HugeiconsIcon icon={ArrowRight02Icon} />} onClick={next}>
               Continue
             </GlassButton>
           )}
@@ -288,8 +288,8 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
 function StepTitle({ title, lead }: { title: string; lead?: string }) {
   return (
     <>
-      <h1 className="font-serif text-title text-ivory">{title}</h1>
-      {lead && <p className="mt-2 text-ivory-soft">{lead}</p>}
+      <h1 className="font-serif text-title text-ink">{title}</h1>
+      {lead && <p className="mt-2 text-ink-soft">{lead}</p>}
     </>
   )
 }
@@ -297,8 +297,8 @@ function StepTitle({ title, lead }: { title: string; lead?: string }) {
 /** A plain panel of its own: glass is for the controls in it, never the panel. */
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-4 rounded-[1.75rem] bg-night-2/80 p-5">
-      <p className="font-serif text-2xl leading-tight text-ivory">{title}</p>
+    <div className="flex flex-col gap-4 rounded-[1.75rem] bg-linen/85 p-5">
+      <p className="font-serif text-2xl leading-tight text-ink">{title}</p>
       {children}
     </div>
   )
@@ -307,7 +307,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 function Needs(props: { name: string; needs: boolean; dietary: string[]; note: string; onNeeds: (v: boolean) => void; onDietary: (v: string[]) => void; onNote: (v: string) => void }) {
   return (
     <>
-      <Switch label="Dietary needs or allergies" checked={props.needs} onChange={props.onNeeds} color={PALETTE.berry} theme="dark" />
+      <Switch label="Dietary needs or allergies" checked={props.needs} onChange={props.onNeeds} color={PALETTE.french} theme="light" />
       {props.needs && (
         <>
           <div className="grid grid-cols-2 gap-x-3 gap-y-3">
@@ -317,13 +317,13 @@ function Needs(props: { name: string; needs: boolean; dietary: string[]; note: s
                 label={d.label}
                 checked={props.dietary.includes(d.value)}
                 onChange={(on) => props.onDietary(on ? [...props.dietary, d.value] : props.dietary.filter((v) => v !== d.value))}
-                color={PALETTE.berry}
-                theme="dark"
+                color={PALETTE.french}
+                theme="light"
               />
             ))}
           </div>
           <Field name={`note-${props.name}`} className="flex flex-col gap-2">
-            <FieldLabel className="px-1 text-sm font-medium text-ivory">Anything else we should know?</FieldLabel>
+            <FieldLabel className="px-1 text-sm font-medium text-ink">Anything else we should know?</FieldLabel>
             <GlassInput size="lg" tint={0.38} autoComplete="off" maxLength={LIMITS.dietaryNote} value={props.note} onValueChange={props.onNote} clearLabel="Clear note" className="w-full" />
           </Field>
         </>
@@ -365,7 +365,7 @@ function SendSlide({ code, reply, onSent }: { code: string; reply: Reply; onSent
     <div ref={box} data-sweep-keep="" className="min-w-0 flex-1">
       <GlassSlideToConfirm
         size="md"
-        fillClassName="bg-berry text-ivory"
+        fillClassName="bg-french text-ivory"
         pendingLabel="Sending"
         successLabel="Sent"
         errorLabel="Not sent. Slide again"

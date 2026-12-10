@@ -34,19 +34,19 @@ function Updates() {
       <ol className="mt-8 flex flex-col gap-4 px-5">
         {sortedUpdates().map((update, i) => (
           <li key={update.id} className="enter relative" style={{ '--i': i + 3 } as React.CSSProperties}>
-            <article className="rounded-[1.75rem] bg-night-2 p-5">
-              <p className="text-eyebrow font-medium text-ivory-soft uppercase">
+            <article className="rounded-[1.75rem] bg-linen p-5">
+              <p className="text-eyebrow font-medium text-ink-soft uppercase">
                 {update.pinned ? 'Pinned · ' : ''}
                 {update.tag} · <time dateTime={update.publishedAt}>{mounted ? formatAgo(update.publishedAt) : formatShortDate(update.publishedAt)}</time>
               </p>
-              <h2 className="mt-2 font-serif text-[1.75rem] leading-tight text-ivory">{update.title}</h2>
-              <div className="mt-2 flex flex-col gap-2 text-ivory-soft">
+              <h2 className="mt-2 font-serif text-[1.75rem] leading-tight text-ink">{update.title}</h2>
+              <div className="mt-2 flex flex-col gap-2 text-ink-soft">
                 {update.body.map((p, j) => (
                   <p key={j}>{p}</p>
                 ))}
               </div>
             </article>
-            {fresh?.has(update.id) && <GlassBadge className="absolute -top-2.5 right-5 bg-champagne text-night">New</GlassBadge>}
+            {fresh?.has(update.id) && <GlassBadge className="absolute -top-2.5 right-5 bg-french text-ivory">New</GlassBadge>}
           </li>
         ))}
       </ol>
@@ -73,15 +73,15 @@ function InstallHint() {
   }, [])
   if (!show) return null
   return (
-    <div className="enter mx-5 mt-6 flex items-start gap-3 rounded-3xl border border-champagne/15 p-4 [--i:3]">
-      <HugeiconsIcon icon={Share08Icon} className="mt-0.5 size-5 shrink-0 text-champagne" />
-      <p className="text-sm text-ivory-soft">
-        <span className="font-medium text-ivory">Keep it on your Home Screen.</span> Tap Share, then “Add to Home Screen”: news and the RSVP open like an app.
+    <div className="enter mx-5 mt-6 flex items-start gap-3 rounded-3xl border border-french/15 p-4 [--i:3]">
+      <HugeiconsIcon icon={Share08Icon} className="mt-0.5 size-5 shrink-0 text-french" />
+      <p className="text-sm text-ink-soft">
+        <span className="font-medium text-ink">Keep it on your Home Screen.</span> Tap Share, then “Add to Home Screen”: news and the RSVP open like an app.
       </p>
       <button
         type="button"
         aria-label="Dismiss"
-        className="-m-2 shrink-0 p-2 text-ivory-soft"
+        className="-m-2 shrink-0 p-2 text-ink-soft"
         onClick={() => {
           setShow(false)
           try {

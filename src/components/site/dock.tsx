@@ -1,8 +1,8 @@
 import { Home09Icon, InformationCircleIcon, MailOpen01Icon, Notification03Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Link } from '@tanstack/react-router'
+import { Link, useMatchRoute } from '@tanstack/react-router'
 
-import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass'
+import { GlassLens } from '@/components/liquid-glass'
 
 import { useDockHidden } from './dock-state'
 
@@ -14,39 +14,48 @@ const ITEMS = [
 ] as const
 
 /**
- * The floating tab bar: one body of glass at the bottom of the screen, where the thumb is.
- * Links, so it is a real navigation (a toolbar of links: one tab stop, arrow keys between them).
+ * The tab bar, drawn the way iOS draws its own: a floating capsule across the bottom of the
+ * screen, 64 px tall, the page frosted behind it, and the selected tab marked by a soft pill.
+ * Choose another tab and the pill travels there as a lens of glass (the kit's GlassLens): it
+ * swells as it goes and bends the tabs it passes. Hold the pill and drag along the bar to
+ * choose, as on an iPhone; letting go picks the tab under it.
  *
- * Tinted, not clear: a fixed bar of clear glass takes a new picture of the page on every frame
- * of a scroll, the dearest thing the glass can do on a phone. To try clear glass on real
- * phones, set CLEAR to true and scroll a long page on a mid-range Android.
+ * The capsule is CSS material (backdrop blur), not the kit's glass: a fixed bar of glass would
+ * take a new picture of the page on every frame of a scroll, the dearest thing glass does on a
+ * phone. The lens is glass only while it moves; at rest it is the flat pill, and costs nothing.
  */
-const CLEAR = false
-
 export function Dock() {
   const hidden = useDockHidden()
+  const matchRoute = useMatchRoute()
+  const active = ITEMS.find((item) => matchRoute({ to: item.to, fuzzy: item.to !== '/' }))?.to ?? null
   if (hidden) return null
   return (
-    <nav aria-label="Main" className="enter pointer-events-none fixed inset-x-0 bottom-(--dock-gap) z-40 flex justify-center px-4">
-      <GlassButtonGroup
-        aria-label="Pages"
-        size="lg"
-        material={CLEAR ? 'clear' : 'tinted'}
-        className={CLEAR ? 'pointer-events-auto' : 'pointer-events-auto bg-night-3 text-ivory'}
-      >
-        {ITEMS.map((item) => (
-          <GlassButtonGroupItem
-            key={item.to}
-            asChild
-            className="min-w-[4.25rem] flex-col !gap-0.5 !px-3 !text-[11px] font-medium tracking-wide text-ivory-soft data-[status=active]:font-semibold data-[status=active]:text-champagne"
-          >
-            <Link to={item.to} viewTransition>
-              <HugeiconsIcon icon={item.icon} strokeWidth={1.8} />
-              <span>{item.label}</span>
-            </Link>
-          </GlassButtonGroupItem>
-        ))}
-      </GlassButtonGroup>
+    <nav aria-label="Main" className="enter pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-(--dock-gap)">
+      <div className="pointer-events-auto mx-auto max-w-[26rem] rounded-full border border-white/80 bg-ivory/70 p-1.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_10px_36px_-10px_rgb(22_50_79/0.35)] ring-1 ring-ink/[0.06] backdrop-blur-2xl backdrop-saturate-150">
+        {/* The lens's contract: options are role="tab", the selected one holds the flat pill. */}
+        <div role="tablist" aria-label="Pages" data-glass-host="" className="relative isolate grid grid-cols-4">
+          <GlassLens value={active} />
+          {ITEMS.map((item) => {
+            const selected = item.to === active
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                viewTransition
+                role="tab"
+                aria-selected={selected}
+                className={`relative flex h-[3.25rem] flex-col items-center justify-center gap-[3px] rounded-full text-[10.5px] font-medium tracking-[0.01em] transition-colors duration-300 select-none [[data-glass-moving]_&]:transition-none ${
+                  selected ? 'text-french [[data-glass-traveling]_&]:text-ink-soft' : 'text-ink-soft'
+                }`}
+              >
+                {selected && <span aria-hidden data-glass-highlight="" className="absolute inset-0 rounded-full bg-french/[0.1] [[data-glass-moving]_&]:opacity-0" />}
+                <HugeiconsIcon icon={item.icon} strokeWidth={selected ? 2 : 1.7} className="relative z-20 size-[1.4rem]" />
+                <span className="relative z-20">{item.label}</span>
+              </Link>
+            )
+          })}
+        </div>
+      </div>
     </nav>
   )
 }

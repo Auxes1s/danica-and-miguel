@@ -1,12 +1,12 @@
 {
-  "name": "Miguel & Danica",
-  "short_name": "M & D",
+  "name": "Danica & Miguel",
+  "short_name": "DM",
   "description": "RSVP, details and updates for our wedding.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#140b0e",
-  "theme_color": "#140b0e",
+  "background_color": "#fbf8f1",
+  "theme_color": "#0072bb",
   "icons": [
     { "src": "icon.svg", "type": "image/svg+xml", "sizes": "any" },
     { "src": "icon-192.png", "type": "image/png", "sizes": "192x192" },

@@ -33,9 +33,9 @@ export function FindInvitation({ onFind, initialError }: { onFind: (code: string
 
   if (rsvpClosed()) {
     return (
-      <div className="enter mt-8 rounded-3xl bg-night-2/80 p-5">
-        <p className="font-serif text-2xl text-ivory">Replies have closed</p>
-        <p className="mt-2 text-ivory-soft">The deadline was {formatLongDate(wedding.rsvp.deadline)}. If something has changed, get in touch: {wedding.rsvp.help}</p>
+      <div className="enter mt-8 rounded-3xl bg-linen/85 p-5">
+        <p className="font-serif text-2xl text-ink">Replies have closed</p>
+        <p className="mt-2 text-ink-soft">The deadline was {formatLongDate(wedding.rsvp.deadline)}. If something has changed, get in touch: {wedding.rsvp.help}</p>
       </div>
     )
   }
@@ -51,7 +51,7 @@ export function FindInvitation({ onFind, initialError }: { onFind: (code: string
       >
         {/* Relative: the label and the message are placed off the Field, which is what shakes. */}
         <Field name="code" invalid={!!error} className="relative">
-          <FieldLabel className="mb-2 block px-1 text-sm font-medium text-ivory">Your invitation code</FieldLabel>
+          <FieldLabel className="mb-2 block px-1 text-sm font-medium text-ink">Your invitation code</FieldLabel>
           <GlassInput
             size="lg"
             tint={0.38}
@@ -82,18 +82,18 @@ export function FindInvitation({ onFind, initialError }: { onFind: (code: string
             )}
           </div>
         </Field>
-        <GlassButton type="submit" size="lg" material="tinted" className="mt-12 bg-champagne text-night">
+        <GlassButton type="submit" size="lg" material="tinted" className="mt-12 bg-french text-ivory">
           {busy ? 'Finding your invitation…' : 'Find my invitation'}
         </GlassButton>
-        <p className="px-1 text-sm text-ivory-soft">
+        <p className="px-1 text-sm text-ink-soft">
           It’s printed on your invitation, under the QR code. Can’t find it? {wedding.rsvp.help}
         </p>
       </form>
 
       {demo && (
-        <aside className="enter mt-10 rounded-3xl border border-dashed border-champagne/30 p-4 [--i:5]" aria-label="Preview mode">
-          <p className="text-sm font-medium text-ivory">Preview mode</p>
-          <p className="mt-1 text-sm text-ivory-soft">No database is connected yet: replies are kept on this device only. Try a sample invitation:</p>
+        <aside className="enter mt-10 rounded-3xl border border-dashed border-french/30 p-4 [--i:5]" aria-label="Preview mode">
+          <p className="text-sm font-medium text-ink">Preview mode</p>
+          <p className="mt-1 text-sm text-ink-soft">No database is connected yet: replies are kept on this device only. Try a sample invitation:</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {DEMO_PARTIES.map((p) => (
               <button
@@ -103,7 +103,7 @@ export function FindInvitation({ onFind, initialError }: { onFind: (code: string
                   setCode(p.code)
                   void find(p.code)
                 }}
-                className="rounded-full bg-night-2 px-3 py-2 font-mono text-sm tracking-wider text-ivory transition-transform active:scale-95"
+                className="rounded-full bg-linen px-3 py-2 font-mono text-sm tracking-wider text-ink transition-transform active:scale-95"
               >
                 {p.code}
               </button>

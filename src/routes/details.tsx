@@ -30,8 +30,8 @@ function Details() {
     <main className="pb-dock">
       <PageHeader eyebrow="The details" title="Everything you need" lead="When and where, how to get there, what to wear, and the answers to what guests usually ask." />
       {/* A segmented control: one view at a time, the selection travels as a lens. */}
-      <div className="enter sticky top-0 z-20 mt-6 flex justify-center bg-night/90 px-5 pt-[max(env(safe-area-inset-top),0.5rem)] pb-3 backdrop-blur-md [--i:3]">
-        <GlassTabs aria-label="Section" size="lg" value={section} onValueChange={setSection} options={SECTIONS} highlightClassName="bg-berry" />
+      <div className="enter sticky top-0 z-20 mt-6 flex justify-center bg-ivory/90 px-5 pt-[max(env(safe-area-inset-top),0.5rem)] pb-3 backdrop-blur-md [--i:3]">
+        <GlassTabs aria-label="Section" size="lg" value={section} onValueChange={setSection} options={SECTIONS} highlightClassName="bg-white" />
       </div>
       <div key={section} className="enter px-5 pt-4">
         {section === 'schedule' && <Schedule />}
@@ -47,7 +47,7 @@ function Details() {
 function MapsButton({ query, label }: { query: string; label: string }) {
   const mounted = useMounted()
   return (
-    <GlassButton asChild size="md" material="tinted" className="bg-ivory text-night" icon={<HugeiconsIcon icon={Navigation03Icon} />}>
+    <GlassButton asChild size="md" material="tinted" className="bg-french text-ivory" icon={<HugeiconsIcon icon={Navigation03Icon} />}>
       <a href={mounted ? mapsUrl(query) : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`} target="_blank" rel="noopener noreferrer" aria-label={`${label}: open in Maps`}>
         Directions
       </a>
@@ -59,26 +59,26 @@ function MapsButton({ query, label }: { query: string; label: string }) {
 function Schedule() {
   return (
     <section aria-label="Schedule">
-      <ol className="relative flex flex-col gap-8 border-l border-champagne/25 pl-6">
+      <ol className="relative flex flex-col gap-8 border-l border-french/25 pl-6">
         {wedding.schedule.map((item) => {
           const venue = venueById(item.venueId)
           return (
             <li key={item.id} className="relative">
-              <span aria-hidden className="absolute top-1.5 -left-[1.95rem] size-3.5 rounded-full border-[3px] border-night bg-champagne" />
-              <p className="text-eyebrow font-medium text-ivory-soft uppercase">
+              <span aria-hidden className="absolute top-1.5 -left-[1.95rem] size-3.5 rounded-full border-[3px] border-ivory bg-french" />
+              <p className="text-eyebrow font-medium text-ink-soft uppercase">
                 {formatDayMonth(item.startsAt)} · <time dateTime={item.startsAt}>{formatTime(item.startsAt)}</time>
               </p>
-              <h2 className="mt-1 font-serif text-3xl leading-tight text-ivory">{item.title}</h2>
-              <p className="mt-2 text-ivory-soft">{item.description}</p>
-              {item.attire && <p className="mt-2 text-sm font-medium text-ivory">Attire: {item.attire}</p>}
+              <h2 className="mt-1 font-serif text-3xl leading-tight text-ink">{item.title}</h2>
+              <p className="mt-2 text-ink-soft">{item.description}</p>
+              {item.attire && <p className="mt-2 text-sm font-medium text-ink">Attire: {item.attire}</p>}
               {venue && (
-                <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-night-2 p-3 pl-4">
+                <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-linen p-3 pl-4">
                   <div className="min-w-0">
-                    <p className="flex items-start gap-1.5 font-medium text-ivory">
+                    <p className="flex items-start gap-1.5 font-medium text-ink">
                       <HugeiconsIcon icon={Location01Icon} className="mt-1 size-4 shrink-0" />
                       {venue.name}
                     </p>
-                    <p className="mt-0.5 text-sm text-ivory-soft">{venue.address}</p>
+                    <p className="mt-0.5 text-sm text-ink-soft">{venue.address}</p>
                   </div>
                   <MapsButton query={venue.mapsQuery} label={venue.name} />
                 </div>
@@ -93,13 +93,13 @@ function Schedule() {
 
 function InfoRow({ icon, title, children }: { icon: typeof Hotel01Icon; title: string; children: ReactNode }) {
   return (
-    <div className="flex gap-4 border-t border-ivory/10 py-5 first:border-t-0">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-night-2 text-champagne">
+    <div className="flex gap-4 border-t border-ink/10 py-5 first:border-t-0">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-linen text-french">
         <HugeiconsIcon icon={icon} className="size-5" />
       </span>
       <div className="min-w-0">
-        <p className="font-medium text-ivory">{title}</p>
-        <div className="mt-1 text-ivory-soft">{children}</div>
+        <p className="font-medium text-ink">{title}</p>
+        <div className="mt-1 text-ink-soft">{children}</div>
       </div>
     </div>
   )
@@ -110,15 +110,15 @@ function Travel() {
   return (
     <div className="flex flex-col gap-10">
       <section aria-labelledby="t-venues">
-        <h2 id="t-venues" className="font-serif text-title text-ivory">
+        <h2 id="t-venues" className="font-serif text-title text-ink">
           The venues
         </h2>
         <div className="mt-4 flex flex-col gap-3">
           {venues.map((venue) => (
-            <div key={venue.id} className="rounded-3xl bg-night-2 p-5">
-              <p className="font-serif text-2xl leading-tight text-ivory">{venue.name}</p>
-              <p className="mt-1 text-ivory-soft">{venue.address}</p>
-              {venue.note && <p className="mt-2 text-sm text-ivory-soft">{venue.note}</p>}
+            <div key={venue.id} className="rounded-3xl bg-linen p-5">
+              <p className="font-serif text-2xl leading-tight text-ink">{venue.name}</p>
+              <p className="mt-1 text-ink-soft">{venue.address}</p>
+              {venue.note && <p className="mt-2 text-sm text-ink-soft">{venue.note}</p>}
               <div className="mt-4">
                 <MapsButton query={venue.mapsQuery} label={venue.name} />
               </div>
@@ -127,7 +127,7 @@ function Travel() {
         </div>
       </section>
       <section aria-labelledby="t-arrive">
-        <h2 id="t-arrive" className="font-serif text-title text-ivory">
+        <h2 id="t-arrive" className="font-serif text-title text-ink">
           Getting there
         </h2>
         <div className="mt-2">
@@ -142,7 +142,7 @@ function Travel() {
         </div>
       </section>
       <section aria-labelledby="t-stay">
-        <h2 id="t-stay" className="font-serif text-title text-ivory">
+        <h2 id="t-stay" className="font-serif text-title text-ink">
           Where to stay
         </h2>
         <div className="mt-2">
@@ -162,13 +162,13 @@ function Attire() {
   const { attire } = wedding
   return (
     <section aria-labelledby="a-code">
-      <p className="text-eyebrow font-medium text-ivory-soft uppercase">Dress code</p>
-      <h2 id="a-code" className="mt-1 font-serif text-display text-ivory">
+      <p className="text-eyebrow font-medium text-ink-soft uppercase">Dress code</p>
+      <h2 id="a-code" className="mt-1 font-serif text-display text-ink">
         {attire.code}
       </h2>
-      <p className="mt-3 text-lead text-ivory-soft">{attire.description}</p>
+      <p className="mt-3 text-lead text-ink-soft">{attire.description}</p>
 
-      <div className="relative isolate mt-8 h-80 overflow-hidden rounded-[2rem] bg-night-2">
+      <div className="relative isolate mt-8 h-80 overflow-hidden rounded-[2rem] bg-linen">
         {attire.palette.map((c, i) => (
           <span
             key={i}
@@ -178,8 +178,8 @@ function Attire() {
           />
         ))}
         <GlassCard className="absolute inset-x-5 bottom-5 rounded-[1.5rem] p-4">
-          <p className="font-serif text-2xl leading-tight text-ivory">Wear the sunset</p>
-          <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-ivory-soft">
+          <p className="font-serif text-2xl leading-tight text-ink">Our colour is French Blue</p>
+          <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-soft">
             {attire.palette.map((c, i) => (
               <li key={i} className="flex items-center gap-1.5">
                 <span aria-hidden className="size-3 rounded-full" style={{ background: c.hex }} />
@@ -189,8 +189,8 @@ function Attire() {
           </ul>
         </GlassCard>
       </div>
-      <p className="mt-4 text-sm text-ivory-soft">
-        <span className="font-medium text-ivory">Please avoid:</span> {attire.avoid}
+      <p className="mt-4 text-sm text-ink-soft">
+        <span className="font-medium text-ink">Please avoid:</span> {attire.avoid}
       </p>
     </section>
   )
@@ -200,9 +200,9 @@ function Attire() {
 function Faq() {
   return (
     <section aria-label="Questions">
-      <div className="relative isolate overflow-hidden rounded-[2rem] bg-night-2 px-3 py-6">
-        <Glow light="rose" strength={0.45} className="-top-32 -right-32 -z-10 size-96" />
-        <Glow light="ember" strength={0.35} className="-bottom-40 -left-32 -z-10 size-[26rem]" />
+      <div className="relative isolate overflow-hidden rounded-[2rem] bg-linen px-3 py-6">
+        <Glow light="warm" strength={0.45} className="-top-32 -right-32 -z-10 size-96" />
+        <Glow light="sky" strength={0.35} className="-bottom-40 -left-32 -z-10 size-[26rem]" />
         <GlassAccordion variant="tiles" className="w-full">
           {wedding.faq.map((item) => (
             <GlassAccordionItem key={item.id} value={item.id}>
@@ -212,9 +212,9 @@ function Faq() {
           ))}
         </GlassAccordion>
       </div>
-      <div className="mt-8 rounded-3xl bg-night-2 p-5">
-        <p className="font-serif text-2xl text-ivory">Gifts</p>
-        <p className="mt-1 text-ivory-soft">{wedding.registry.note}</p>
+      <div className="mt-8 rounded-3xl bg-linen p-5">
+        <p className="font-serif text-2xl text-ink">Gifts</p>
+        <p className="mt-1 text-ink-soft">{wedding.registry.note}</p>
       </div>
     </section>
   )
