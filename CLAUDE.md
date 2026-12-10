@@ -1,0 +1,74 @@
+# Danica & Miguel — wedding website
+
+A mobile-first static site for Danica & Miguel's wedding, **Friday, July 9, 2027**: RSVP first,
+then the details, then updates. Guests open it on their phones, so design and check at 390×844.
+
+## Stack and commands
+
+- TanStack Start (React 19, Vite 8, TypeScript) + Tailwind CSS v4, **prerendered to static HTML**
+  (`dist/client`). There is no server at runtime.
+- The Liquid Glass UI kit is vendored, byte for byte, in `src/components/liquid-glass/`. **Never
+  edit those files.** Read `.claude/skills/liquid-glass/SKILL.md` before using a component, and
+  its `references/components.md` for that component's props and examples.
+- pnpm 9:
+  - `pnpm dev`: http://localhost:3000, also reachable from a phone on the same Wi-Fi.
+  - `pnpm build`: prerender, then `scripts/verify-static-build.mjs`.
+  - `pnpm typecheck`
+  - `pnpm kit:verify`: checks the kit still matches upstream.
+- Screenshots: `node scripts/shot.mjs <url> <out.png> …` takes a phone-emulated Chrome
+  screenshot in which the glass really draws. Options are in the file's header.
+  `scripts/serve-static.mjs` serves a production build the way GitHub Pages does.
+- Deploy: pushing `main` runs `.github/workflows/deploy.yml`, which publishes to GitHub Pages
+  (https://auxes1s.github.io/danica-and-miguel/, a temporary domain). The base path and URL come
+  from the Pages settings. Never hard-code the domain or `/danica-and-miguel/`. Commit and push
+  only when asked: a push to `main` goes live.
+
+## Where things are
+
+- `src/content/wedding.ts`: every fact (names, date, venues, schedule, RSVP choices, FAQ,
+  attire). Unknown facts are **[bracketed placeholders]**. `draft: true` shows a Draft badge.
+  Copy that states facts belongs here, never hard-coded in components.
+- `src/content/updates.ts`: news posts.
+- `src/routes/`:
+  - `/`: home, the most important page
+  - `/details`, `/rsvp`, `/updates`
+  - `/404`: the shell GitHub Pages serves for unknown addresses
+  A new page also goes in `PAGES` (`vite.config.ts`) and in `scripts/verify-static-build.mjs`.
+- `src/components/site/`: shared pieces:
+  - the iOS-style tab bar (`dock.tsx`)
+  - accents: `fairy-lights.tsx`, `sprig.tsx` (greenery), `glow.tsx` (soft light)
+  - motion: `letters.tsx` (letter-by-letter text)
+  - `countdown.tsx`, `add-to-calendar.tsx`, `page-header.tsx`
+- `src/components/rsvp/` and `src/lib/rsvp/`: the RSVP flow and its backends. The `demo` backend
+  keeps replies on the guest's device and is in use. The `supabase` backend calls two
+  hardened RPC functions; the Supabase project is not set up yet (deferred).
+
+## The theme (authoritative)
+
+- **Main colours:** French Blue (#0072BB, the official colour) and ivory white.
+- **Accents:** greenery and warm fairy lights.
+- **Mood:** relaxed, minimalist, rustic, elegant but not overly formal.
+- **Names:** always "Danica & Miguel", Danica first.
+- **Tokens:** `--color-*` in `src/styles.css`, with hex copies in `src/lib/palette.ts`.
+- **Fonts:** Instrument Serif for display, Geist for everything else.
+
+## Rules
+
+- **Phone first.** Check every visual change with `scripts/shot.mjs` at 390×844. Desktop shows
+  the same page as a centred 30rem column. The page must never scroll sideways: decorations hang
+  past the edges on purpose, and `overflow-x: clip` contains them.
+- **Hydration.** Every page is prerendered. Anything that depends on the clock, the URL's query,
+  the device or localStorage renders only after mount (`useMounted`), or hydration breaks.
+- **What the glass sees.** The glass paints what is behind it from the DOM: colours, linear and
+  radial gradients, images, text, inline SVG, backdrop blur. It does not see CSS filters, masks,
+  rotations, shadows, `::before`/`::after` or conic gradients. Build backdrops behind glass from
+  what it sees.
+- **Moving glass.** When a glass host moves by transform, call `followGlass(el)`. Never put
+  scroll-driven reveals on blocks that contain glass. Fixed glass over a scrolling page re-paints
+  every frame, so avoid it. That is why the tab bar is CSS material plus the kit's lens.
+- **Motion.** CSS first: the `enter`, `letter`, `draw`, `reveal` and `twinkle` utilities in
+  `styles.css`. Animate transform and opacity only, and fall back to opacity only under reduced
+  motion. The RSVP's wave (`sweepPage`) is the app's one page turn.
+- **Facts.** No invented facts: unknowns stay bracketed in `wedding.ts`.
+- **Security.** The browser only ever holds Supabase's publishable key (the build refuses a
+  secret one). No `dangerouslySetInnerHTML` with guest data.
