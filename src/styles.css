@@ -188,7 +188,7 @@ html:not([data-sweep])::view-transition-new(root) {
 
 /* A fairy light breathing: its halo brightens and dims, each light at its own pace (`--d`). */
 @utility twinkle {
-  animation: twinkle 3.2s ease-in-out infinite alternate;
+  animation: twinkle var(--t, 2.6s) ease-in-out infinite alternate;
   animation-delay: var(--d, 0s);
   @media (prefers-reduced-motion: reduce) {
     animation: none;
@@ -196,7 +196,20 @@ html:not([data-sweep])::view-transition-new(root) {
 }
 @keyframes twinkle {
   from {
-    opacity: 0.45;
+    opacity: 0.12;
+  }
+}
+/* The bulb itself flickers too, but never goes out. */
+@utility twinkle-core {
+  animation: twinkle-core var(--t, 2.6s) ease-in-out infinite alternate;
+  animation-delay: var(--d, 0s);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes twinkle-core {
+  from {
+    opacity: 0.55;
   }
 }
 

@@ -68,10 +68,13 @@ export function FairyLights({
           )
         })}
       {bulbs.map((b, i) => {
+        // Each bulb keeps its own time (fixed per bulb, so the server and the browser agree):
+        // 1.6 to 3.4 s a breath, started 0 to 2.8 s in, so the string never pulses as one.
+        const pace = { '--t': `${1.6 + ((i * 37) % 19) / 10}s`, '--d': `${((i * 53) % 29) / 10}s` } as CSSProperties
         const light = (
           <>
-            <circle cx={b.x} cy={b.y + 3} r="11" fill={`url(#halo-${id})`} className="twinkle" style={{ '--d': `${(i * 0.73) % 3.2}s` } as CSSProperties} />
-            <circle cx={b.x} cy={b.y + 3} r="1.9" fill="#fff6df" />
+            <circle cx={b.x} cy={b.y + 3} r="11" fill={`url(#halo-${id})`} className="twinkle" style={pace} />
+            <circle cx={b.x} cy={b.y + 3} r="1.9" fill="#fff6df" className="twinkle-core" style={pace} />
           </>
         )
         if (on === undefined) return <g key={i}>{light}</g>

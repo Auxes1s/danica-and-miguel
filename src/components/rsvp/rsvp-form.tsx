@@ -261,14 +261,15 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
         )}
       </section>
 
-      {/* Where the thumb is: Back, and Continue or the slide that sends the reply. */}
-      <footer className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[30rem] bg-linear-to-t from-ivory via-ivory/95 to-ivory/0 px-5 pt-10 pb-[max(env(safe-area-inset-bottom),1rem)]">
+      {/* Where the thumb is: Back, and Continue or the slide that sends the reply. It floats
+          above the bottom edge with nothing pinned on it, so Safari lets the page roll under its toolbar. */}
+      <footer className="pointer-events-none fixed inset-x-0 bottom-(--dock-gap) z-30 mx-auto max-w-[30rem] px-5">
         {problem && (
-          <p role="alert" className="mb-3 text-center text-sm font-medium text-french">
+          <p role="alert" className="mx-auto mb-3 w-fit rounded-full bg-ivory/90 px-4 py-1.5 text-center text-sm font-medium text-french shadow-[0_4px_14px_-6px_rgb(22_50_79/0.3)] backdrop-blur-md">
             {problem}
           </p>
         )}
-        <div className="flex items-center gap-2">
+        <div className="pointer-events-auto flex items-center gap-2">
           <GlassButton size="lg" material="tinted" aria-label={at === 0 ? 'Close the RSVP' : 'Back'} className="w-12 shrink-0 bg-white !px-0 text-ink" onClick={back}>
             <HugeiconsIcon icon={ArrowLeft02Icon} />
           </GlassButton>

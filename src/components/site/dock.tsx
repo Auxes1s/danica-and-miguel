@@ -32,6 +32,10 @@ export function Dock() {
   // On the home page the bar waits below the screen until the guest scrolls: the first screen
   // is the hero alone (and Safari's own toolbar is there). It slides up on the first scroll and
   // tucks away again back at the top. Inner pages show it at once. (Prerendered hidden on home.)
+  //
+  // It floats: nothing of it, its shadow included, comes within 12 px of the bottom edge. iOS 26
+  // Safari paints a solid band under its toolbar when a pinned element sits on that edge;
+  // with none there, the page rolls under the toolbar, softly blurred.
   const scrolled = useScrolled(24)
   const shown = active !== '/' || scrolled
   if (hidden) return null
@@ -39,11 +43,11 @@ export function Dock() {
     <nav
       aria-label="Main"
       inert={!shown}
-      className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-(--dock-gap) transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-opacity ${
-        shown ? '' : 'translate-y-[calc(100%+1rem)] opacity-0 motion-reduce:translate-y-0'
+      className={`pointer-events-none fixed inset-x-4 bottom-(--dock-gap) z-40 transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-opacity ${
+        shown ? '' : 'translate-y-[calc(100%+var(--dock-gap)+1rem)] opacity-0 motion-reduce:translate-y-0'
       }`}
     >
-      <div className="pointer-events-auto mx-auto max-w-[26rem] rounded-full border border-white/80 bg-ivory/70 p-1.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_10px_36px_-10px_rgb(22_50_79/0.35)] ring-1 ring-ink/[0.06] backdrop-blur-2xl backdrop-saturate-150">
+      <div className="pointer-events-auto mx-auto max-w-[26rem] rounded-full border border-white/80 bg-ivory/70 p-1.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_6px_20px_-8px_rgb(22_50_79/0.32)] ring-1 ring-ink/[0.06] backdrop-blur-2xl backdrop-saturate-150">
         {/* The lens's contract: options are role="tab", the selected one holds the flat pill. */}
         <div role="tablist" aria-label="Pages" data-glass-host="" className="relative isolate grid grid-cols-4">
           <GlassLens value={active} />

@@ -30,8 +30,18 @@ function Details() {
     <main className="pb-dock">
       <PageHeader eyebrow="The details" title="Everything you need" lead="When and where, how to get there, what to wear, and the answers to what guests usually ask." />
       {/* A segmented control: one view at a time, the selection travels as a lens. */}
-      <div className="enter sticky top-0 z-20 mt-6 flex justify-center bg-ivory/90 px-5 pt-[max(env(safe-area-inset-top),0.5rem)] pb-3 backdrop-blur-md [--i:3]">
-        <GlassTabs aria-label="Section" size="lg" value={section} onValueChange={setSection} options={SECTIONS} highlightClassName="bg-white" />
+      {/* A floating pill, not a band across the top: a full-width pinned bar at the top edge
+          makes iOS 26 Safari paint a solid strip behind the status bar. */}
+      <div className="enter pointer-events-none sticky top-[max(env(safe-area-inset-top),0.75rem)] z-20 mt-6 flex justify-center px-5 [--i:3]">
+        <GlassTabs
+          aria-label="Section"
+          size="lg"
+          value={section}
+          onValueChange={setSection}
+          options={SECTIONS}
+          highlightClassName="bg-white"
+          className="pointer-events-auto !bg-ivory/90 shadow-[0_4px_14px_-6px_rgb(22_50_79/0.3)] backdrop-blur-md"
+        />
       </div>
       <div key={section} className="enter px-5 pt-4">
         {section === 'schedule' && <Schedule />}
