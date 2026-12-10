@@ -45,7 +45,9 @@ export default defineConfig(({ mode }) => {
         // 404.html is the app's empty shell: GitHub Pages serves it for any address it doesn't
         // have, and the router renders the not-found page (or the right page, for an address
         // like /rsvp/ with a trailing slash) in the browser.
-        spa: { enabled: true, maskPath: '/', prerender: { outputPath: '/404', crawlLinks: false } },
+        // (The shell gets a path of its own: on "/" it would replace the home page, as the
+        // prerenderer keeps one page per path.)
+        spa: { enabled: true, maskPath: '/404', prerender: { outputPath: '/404', crawlLinks: false } },
         prerender: {
           enabled: true,
           crawlLinks: false,
