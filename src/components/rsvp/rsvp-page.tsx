@@ -1,0 +1,130 @@
+import { useNavigate } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+
+import { GlassButton } from '@/components/liquid-glass'
+import { AddToCalendar } from '@/components/site/add-to-calendar'
+import { PageHeader } from '@/components/site/page-header'
+import { wedding } from '@/content/wedding'
+import { formatLongDate, formatShortDate } from '@/lib/format'
+import { CODE_PATTERN, RsvpError, normalizeCode, rememberCode, rememberedCode, rsvpBackend, rsvpClosed, type Lookup, type SavedReply } from '@/lib/rsvp'
+
+import { FindInvitation } from './find-invitation'
+import { ReplySummary } from './reply-summary'
+import { RsvpForm } from './rsvp-form'
+import { RsvpScene } from './scene'
+
+type View =
+  /** Prerendered HTML and the first moment in the browser: nothing about the guest is known yet. */
+  | { kind: 'boot' }
+  | { kind: 'find'; error?: string }
+  | { kind: 'form'; lookup: Lookup }
+  | { kind: 'done'; lookup: Lookup & { reply: SavedReply }; fresh: boolean }
+
+/**
+ * The RSVP: find the invitation by its code, reply for everyone on it, and see the reply.
+ * Everything here runs in the browser after the page loads (the page is static).
+ */
+export function RsvpPage({ linkCode }: { linkCode?: string }) {
+  const navigate = useNavigate()
+  const [view, setView] = useState<View>({ kind: 'boot' })
+
+  /** Opens the invitation for this code; resolves with a problem to show, or null. */
+  const open = async (raw: string): Promise<string | null> => {
+    const code = normalizeCode(raw)
+    if (!CODE_PATTERN.test(code)) return 'That doesn’t look like an invitation code. It has 8 letters and numbers: check for typos.'
+    try {
+      const lookup = await rsvpBackend().lookup(code)
+      if (!lookup) return 'We couldn’t find that code. Check it against your invitation.'
+      rememberCode(code)
+      setView(lookup.reply ? { kind: 'done', lookup: { ...lookup, reply: lookup.reply }, fresh: false } : { kind: 'form', lookup })
+      window.scrollTo({ top: 0 })
+      return null
+    } catch (error) {
+      return error instanceof RsvpError ? error.message : 'Something went wrong. Please try again.'
+    }
+  }
+
+  useEffect(() => {
+    // A code from the invitation's QR link is read once, then taken out of the address bar,
+    // so a screenshot or a shared link doesn't carry it. The device remembers it instead.
+    if (linkCode) void navigate({ to: '/rsvp', search: {}, replace: true })
+    const code = linkCode || rememberedCode()
+    if (!code) return setView({ kind: 'find' })
+    void open(code).then((problem) => {
+      if (problem) setView({ kind: 'find', error: linkCode ? problem : undefined })
+    })
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  if (view.kind === 'form') {
+    return (
+      <main className="relative isolate overflow-hidden">
+        <RsvpScene />
+        <RsvpForm
+          lookup={view.lookup}
+          onExit={() => setView(view.lookup.reply ? { kind: 'done', lookup: { ...view.lookup, reply: view.lookup.reply }, fresh: false } : { kind: 'find' })}
+          onSent={(reply) => {
+            setView({ kind: 'done', lookup: { party: view.lookup.party, reply }, fresh: true })
+            window.scrollTo({ top: 0 })
+          }}
+        />
+      </main>
+    )
+  }
+
+  if (view.kind === 'done') {
+    const { party, reply } = view.lookup
+    const anyone = reply.guests.some((g) => g.attending)
+    return (
+      <main className="pb-dock relative isolate overflow-hidden">
+        <RsvpScene />
+        <PageHeader
+          eyebrow={view.fresh ? 'Reply sent' : 'Your reply'}
+          title={
+            anyone ? (
+              <>
+                See you <em className="text-terracotta">there!</em>
+              </>
+            ) : (
+              'We’ll miss you'
+            )
+          }
+          lead={`${party.label} · sent ${formatShortDate(reply.updatedAt)}`}
+        />
+        <div className="enter mt-8 flex flex-col gap-6 px-5 [--i:3]">
+          <ReplySummary party={party} reply={reply} />
+          {anyone && <AddToCalendar className="self-start" />}
+          {!rsvpClosed() && (
+            <div className="flex flex-col gap-2">
+              <GlassButton size="lg" tint={0.35} onClick={() => setView({ kind: 'form', lookup: view.lookup })}>
+                Change our reply
+              </GlassButton>
+              <p className="px-1 text-center text-sm text-ink-soft">Plans change: you can update it until {formatShortDate(wedding.rsvp.deadline)}.</p>
+            </div>
+          )}
+          {rsvpBackend().kind === 'demo' && <p className="text-center text-sm text-ink-soft">Preview mode: this reply is kept on this device only.</p>}
+          <button type="button" className="mx-auto py-2 text-sm text-ink-soft underline underline-offset-4" onClick={() => setView({ kind: 'find' })}>
+            Not {party.label}? Use another code
+          </button>
+        </div>
+      </main>
+    )
+  }
+
+  return (
+    <main className="pb-dock relative isolate overflow-hidden">
+      <RsvpScene />
+      <PageHeader eyebrow="RSVP" title="Kindly reply" lead={`For everyone on your invitation, by ${formatLongDate(wedding.rsvp.deadline)}.`} />
+      <div className="px-5">
+        {view.kind === 'boot' ? (
+          <p className="mt-10 animate-pulse text-ink-soft" aria-live="polite">
+            Opening your invitation…
+          </p>
+        ) : (
+          <FindInvitation key={view.error ?? 'find'} onFind={open} initialError={view.error} />
+        )}
+      </div>
+    </main>
+  )
+}

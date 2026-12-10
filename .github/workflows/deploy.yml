@@ -1,0 +1,61 @@
+# Builds the static site and publishes it to GitHub Pages on every push to main.
+# Settings → Pages → Source must be "GitHub Actions".
+#
+# The RSVP's database, once there is one, comes from two repository *variables* (Settings →
+# Secrets and variables → Actions → Variables): SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY.
+# Both are public by design (they ship to every browser). Never put the secret/service key
+# here: the build refuses one (vite.config.ts).
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The vendored glass kit must stay byte-for-byte what upstream ships.
+      - run: pnpm kit:verify
+      - id: pages
+        uses: actions/configure-pages@v6
+      - name: Build
+        run: pnpm build
+        env:
+          # "/miguel-danica/" on github.io; "/" once a custom domain is set.
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          VITE_SITE_URL: ${{ steps.pages.outputs.base_url }}/
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+      # After the build: it generates the route tree the types depend on.
+      - run: pnpm typecheck
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/client
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

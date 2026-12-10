@@ -1,0 +1,379 @@
+import { ArrowLeft02Icon, ArrowRight02Icon, Cancel01Icon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { Field, FieldLabel } from '@ui-sdk/react/field'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+
+import { GlassButton, GlassSlideToConfirm, GlassTabs } from '@/components/liquid-glass'
+import { Checkbox } from '@/components/liquid-glass/controls/Checkbox'
+import { Switch } from '@/components/liquid-glass/controls/Switch'
+import { GlassInput } from '@/components/liquid-glass/glass-input'
+import { GlassSelect } from '@/components/liquid-glass/glass-select'
+import { pullPage, sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'
+import { toast } from '@/components/liquid-glass/glass-toast'
+import { useHideDock } from '@/components/site/dock-state'
+import { wedding } from '@/content/wedding'
+import { formatLongDate, formatShortDate } from '@/lib/format'
+import { PALETTE, SWEEP_COLORS } from '@/lib/palette'
+import { LIMITS, RsvpError, replyProblem, rsvpBackend, type Lookup, type Party, type Reply, type SavedReply } from '@/lib/rsvp'
+
+import { ReplySummary } from './reply-summary'
+
+// ── The draft: what the guest has chosen so far, in the form's own terms ──────────────────
+
+type GuestDraft = { attending: 'yes' | 'no' | null; meal: string | null; needs: boolean; dietary: string[]; dietaryNote: string }
+type Draft = {
+  guests: Record<string, GuestDraft>
+  bringing: boolean
+  plusOne: { name: string; meal: string | null; needs: boolean; dietary: string[] }
+  song: string
+  message: string
+  email: string
+}
+
+/** A fresh draft, or the reply already sent, ready to change. */
+function draftFrom({ party, reply }: Lookup): Draft {
+  return {
+    guests: Object.fromEntries(
+      party.guests.map((g) => {
+        const r = reply?.guests.find((x) => x.guestId === g.id)
+        return [g.id, { attending: r ? (r.attending ? 'yes' : 'no') : null, meal: r?.meal ?? null, needs: !!(r?.dietary.length || r?.dietaryNote), dietary: r?.dietary ?? [], dietaryNote: r?.dietaryNote ?? '' }]
+      }),
+    ),
+    bringing: !!reply?.plusOne,
+    plusOne: { name: reply?.plusOne?.name ?? '', meal: reply?.plusOne?.meal ?? null, needs: !!reply?.plusOne?.dietary.length, dietary: reply?.plusOne?.dietary ?? [] },
+    song: reply?.song ?? '',
+    message: reply?.message ?? '',
+    email: reply?.email ?? '',
+  }
+}
+
+/** The reply to send: only what applies (no meal for a guest who declines, no guest if nobody comes). */
+function replyFrom(party: Party, d: Draft): Reply {
+  const anyone = party.guests.some((g) => d.guests[g.id]?.attending === 'yes')
+  return {
+    guests: party.guests.map((g) => {
+      const x = d.guests[g.id]
+      const attending = x?.attending === 'yes'
+      return {
+        guestId: g.id,
+        attending,
+        meal: attending ? (x?.meal ?? null) : null,
+        dietary: attending && x?.needs ? x.dietary : [],
+        dietaryNote: attending && x?.needs ? x.dietaryNote.trim() : '',
+      }
+    }),
+    plusOne: party.plusOneAllowed && anyone && d.bringing ? { name: d.plusOne.name.trim(), meal: d.plusOne.meal, dietary: d.plusOne.needs ? d.plusOne.dietary : [] } : null,
+    song: d.song.trim(),
+    message: d.message.trim(),
+    email: d.email.trim(),
+  }
+}
+
+type Step = 'attending' | 'dinner' | 'extras' | 'review'
+
+/**
+ * The reply, one question per screen, like an app: who is coming, dinner, a few extras, and
+ * a last look before the slide that sends it. The tab bar steps aside; Back and Continue sit
+ * where the thumb is.
+ */
+export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (saved: SavedReply) => void; onExit: () => void }) {
+  useHideDock()
+  const { party } = lookup
+  const [draft, setDraft] = useState(() => draftFrom(lookup))
+  const [index, setIndex] = useState(0)
+  const [problem, setProblem] = useState('')
+
+  const anyone = party.guests.some((g) => draft.guests[g.id]?.attending === 'yes')
+  const steps: Step[] = anyone ? ['attending', 'dinner', 'extras', 'review'] : ['attending', 'extras', 'review']
+  const at = Math.min(index, steps.length - 1)
+  const step = steps[at]
+  const reply = replyFrom(party, draft)
+
+  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
+  const setGuest = (id: string, patch: Partial<GuestDraft>) => setDraft((d) => ({ ...d, guests: { ...d.guests, [id]: { ...d.guests[id], ...patch } } }))
+
+  /** What stops the guest from going on, in words, or '' when nothing does. */
+  const blocker = (s: Step): string => {
+    if (s === 'attending') {
+      const open = party.guests.find((g) => !draft.guests[g.id]?.attending)
+      return open ? `Let us know whether ${open.name} can make it.` : ''
+    }
+    if (s === 'dinner') {
+      const hungry = party.guests.find((g) => draft.guests[g.id]?.attending === 'yes' && wedding.rsvp.meals && !draft.guests[g.id]?.meal)
+      if (hungry) return `Choose a meal for ${hungry.name}.`
+      if (party.plusOneAllowed && draft.bringing) {
+        if (!draft.plusOne.name.trim()) return 'Add your guest’s name.'
+        if (wedding.rsvp.meals && !draft.plusOne.meal) return 'Choose a meal for your guest.'
+      }
+      return ''
+    }
+    if (s === 'extras') return draft.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim()) ? 'Check the email address, or leave it empty.' : ''
+    return replyProblem(party, reply) ?? ''
+  }
+
+  const go = (to: number) => {
+    setProblem('')
+    setIndex(to)
+    window.scrollTo({ top: 0 })
+  }
+  const next = () => {
+    const stop = blocker(step)
+    if (stop) setProblem(stop)
+    else go(at + 1)
+  }
+  const back = () => (at === 0 ? onExit() : go(at - 1))
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="pt-safe flex items-center gap-3 px-5">
+        <GlassButton size="md" material="tinted" aria-label="Close the RSVP" className="w-10 bg-white !px-0 text-ink" onClick={onExit}>
+          <HugeiconsIcon icon={Cancel01Icon} />
+        </GlassButton>
+        <p className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{party.label}</p>
+      </header>
+      <div className="mt-4 flex gap-1.5 px-5" aria-hidden>
+        {steps.map((s, i) => (
+          <span key={s} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= at ? 'bg-wine' : 'bg-ink/10'}`} />
+        ))}
+      </div>
+      <p className="sr-only" aria-live="polite">
+        Step {at + 1} of {steps.length}
+      </p>
+
+      <section key={step} className="enter flex-1 px-5 pt-7 pb-44">
+        {step === 'attending' && (
+          <>
+            <StepTitle title="Will you join us?" lead={`${formatLongDate(wedding.startsAt)} · ${wedding.city}`} />
+            <ul className="mt-6 flex flex-col gap-3">
+              {party.guests.map((g) => (
+                <li key={g.id} className="flex items-center justify-between gap-3 rounded-[1.75rem] bg-paper/85 py-3 pr-3 pl-5">
+                  <p className="min-w-0 font-serif text-2xl leading-tight text-ink">{g.name}</p>
+                  <GlassTabs
+                    aria-label={`Is ${g.name} coming?`}
+                    size="lg"
+                    value={draft.guests[g.id]?.attending ?? null}
+                    onValueChange={(attending) => setGuest(g.id, { attending })}
+                    options={[
+                      { value: 'yes', label: 'Yes' },
+                      { value: 'no', label: 'No' },
+                    ]}
+                    highlightClassName="bg-white"
+                    className="shrink-0"
+                  />
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {step === 'dinner' && (
+          <>
+            <StepTitle title="Dinner" lead={wedding.rsvp.meals ? 'A meal for each guest, and anything we should know.' : 'Anything we should know about what you eat?'} />
+            <div className="mt-6 flex flex-col gap-3">
+              {party.guests
+                .filter((g) => draft.guests[g.id]?.attending === 'yes')
+                .map((g) => {
+                  const x = draft.guests[g.id]
+                  return (
+                    <Card key={g.id} title={g.name}>
+                      {wedding.rsvp.meals && (
+                        <GlassSelect label="Meal" placeholder="Choose a meal" value={x.meal} onValueChange={(meal) => setGuest(g.id, { meal })} options={wedding.rsvp.meals} className="w-full" />
+                      )}
+                      <Needs
+                        name={g.name}
+                        needs={x.needs}
+                        dietary={x.dietary}
+                        note={x.dietaryNote}
+                        onNeeds={(needs) => setGuest(g.id, { needs })}
+                        onDietary={(dietary) => setGuest(g.id, { dietary })}
+                        onNote={(dietaryNote) => setGuest(g.id, { dietaryNote })}
+                      />
+                    </Card>
+                  )
+                })}
+              {party.plusOneAllowed && (
+                <Card title="Bringing a guest?">
+                  <Switch label="Yes, I’m bringing someone" checked={draft.bringing} onChange={(bringing) => set({ bringing })} color={PALETTE.wine} theme="light" />
+                  {draft.bringing && (
+                    <>
+                      <Field name="plus-one" className="flex flex-col gap-2">
+                        <FieldLabel className="px-1 text-sm font-medium text-ink">Their name</FieldLabel>
+                        <GlassInput size="lg" autoComplete="off" maxLength={LIMITS.plusOneName} value={draft.plusOne.name} onValueChange={(name) => set({ plusOne: { ...draft.plusOne, name } })} clearLabel="Clear name" className="w-full" />
+                      </Field>
+                      {wedding.rsvp.meals && (
+                        <GlassSelect
+                          label="Their meal"
+                          placeholder="Choose a meal"
+                          value={draft.plusOne.meal}
+                          onValueChange={(meal) => set({ plusOne: { ...draft.plusOne, meal } })}
+                          options={wedding.rsvp.meals}
+                          className="w-full"
+                        />
+                      )}
+                    </>
+                  )}
+                </Card>
+              )}
+            </div>
+          </>
+        )}
+
+        {step === 'extras' && (
+          <>
+            <StepTitle title={anyone ? 'A few last things' : 'Anything to tell us?'} lead="All optional." />
+            <div className="mt-6 flex flex-col gap-6">
+              {anyone && (
+                <Field name="song" className="flex flex-col gap-2">
+                  <FieldLabel className="px-1 text-sm font-medium text-ink">A song that gets you dancing</FieldLabel>
+                  <GlassInput size="lg" autoComplete="off" maxLength={LIMITS.song} placeholder="Artist – song" value={draft.song} onValueChange={(song) => set({ song })} clearLabel="Clear song" className="w-full" />
+                </Field>
+              )}
+              <div className="flex flex-col gap-2">
+                <label htmlFor="rsvp-note" className="px-1 text-sm font-medium text-ink">
+                  A note for us
+                </label>
+                <textarea
+                  id="rsvp-note"
+                  rows={4}
+                  maxLength={LIMITS.message}
+                  value={draft.message}
+                  onChange={(e) => set({ message: e.target.value })}
+                  placeholder="Wishes, advice, a memory…"
+                  className="w-full resize-none rounded-[1.5rem] border border-ink/10 bg-paper/85 p-4 text-base text-ink placeholder:text-ink-soft/70 focus:border-wine/40 focus:outline-none"
+                />
+              </div>
+              <Field name="email" className="flex flex-col gap-2">
+                <FieldLabel className="px-1 text-sm font-medium text-ink">Email, for news about the day</FieldLabel>
+                <GlassInput size="lg" type="email" inputMode="email" autoComplete="email" maxLength={LIMITS.email} placeholder="you@example.com" value={draft.email} onValueChange={(email) => set({ email })} clearLabel="Clear email" className="w-full" />
+              </Field>
+            </div>
+          </>
+        )}
+
+        {step === 'review' && (
+          <>
+            <StepTitle title="Ready to send?" lead={`Check your reply, then slide to send it. You can change it until ${formatShortDate(wedding.rsvp.deadline)}.`} />
+            <div className="mt-6">
+              <ReplySummary party={party} reply={reply} />
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* Where the thumb is: Back, and Continue or the slide that sends the reply. */}
+      <footer className="fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-paper via-paper/95 to-paper/0 px-5 pt-10 pb-[max(env(safe-area-inset-bottom),1rem)]">
+        {problem && (
+          <p role="alert" className="mb-3 text-center text-sm font-medium text-wine">
+            {problem}
+          </p>
+        )}
+        <div className="flex items-center gap-2">
+          <GlassButton size="lg" material="tinted" aria-label={at === 0 ? 'Close the RSVP' : 'Back'} className="w-12 shrink-0 bg-white !px-0 text-ink" onClick={back}>
+            <HugeiconsIcon icon={ArrowLeft02Icon} />
+          </GlassButton>
+          {step === 'review' ? (
+            <SendSlide code={party.code} reply={reply} onSent={onSent} />
+          ) : (
+            <GlassButton size="lg" material="tinted" className="flex-1 bg-wine text-paper" icon={<HugeiconsIcon icon={ArrowRight02Icon} />} onClick={next}>
+              Continue
+            </GlassButton>
+          )}
+        </div>
+      </footer>
+    </div>
+  )
+}
+
+function StepTitle({ title, lead }: { title: string; lead?: string }) {
+  return (
+    <>
+      <h1 className="font-serif text-title text-ink">{title}</h1>
+      {lead && <p className="mt-2 text-ink-soft">{lead}</p>}
+    </>
+  )
+}
+
+/** A plain panel of its own: glass is for the controls in it, never the panel. */
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-4 rounded-[1.75rem] bg-paper/85 p-5">
+      <p className="font-serif text-2xl leading-tight text-ink">{title}</p>
+      {children}
+    </div>
+  )
+}
+
+function Needs(props: { name: string; needs: boolean; dietary: string[]; note: string; onNeeds: (v: boolean) => void; onDietary: (v: string[]) => void; onNote: (v: string) => void }) {
+  return (
+    <>
+      <Switch label="Dietary needs or allergies" checked={props.needs} onChange={props.onNeeds} color={PALETTE.wine} theme="light" />
+      {props.needs && (
+        <>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-3">
+            {wedding.rsvp.dietary.map((d) => (
+              <Checkbox
+                key={d.value}
+                label={d.label}
+                checked={props.dietary.includes(d.value)}
+                onChange={(on) => props.onDietary(on ? [...props.dietary, d.value] : props.dietary.filter((v) => v !== d.value))}
+                color={PALETTE.wine}
+                theme="light"
+              />
+            ))}
+          </div>
+          <Field name={`note-${props.name}`} className="flex flex-col gap-2">
+            <FieldLabel className="px-1 text-sm font-medium text-ink">Anything else we should know?</FieldLabel>
+            <GlassInput size="lg" autoComplete="off" maxLength={LIMITS.dietaryNote} value={props.note} onValueChange={props.onNote} clearLabel="Clear note" className="w-full" />
+          </Field>
+        </>
+      )}
+    </>
+  )
+}
+
+/**
+ * The one deliberate gesture of the site. The page leans in as the thumb is pulled; once the
+ * reply is saved, a wave in the wedding's colours turns the page into the confirmation. Where
+ * the wave can't play (reduced motion, no WebGL, no view transitions) the page just turns.
+ */
+function SendSlide({ code, reply, onSent }: { code: string; reply: Reply; onSent: (saved: SavedReply) => void }) {
+  const box = useRef<HTMLDivElement>(null)
+  const slider = () => box.current?.querySelector('[role="slider"]') ?? null
+  useEffect(() => {
+    const control = slider()
+    if (control) return pullPage(control)
+  }, [])
+
+  const send = () => {
+    const result: { saved?: SavedReply } = {}
+    const work = rsvpBackend()
+      .submit(code, reply)
+      .then((saved) => {
+        result.saved = saved
+      })
+    const change = () => {
+      if (result.saved) flushSync(() => onSent(result.saved!))
+    }
+    const control = slider()
+    if (!control || !sweepPage({ ...sweepFrom(control, 'center'), colors: SWEEP_COLORS, work, change })) work.then(change, () => {})
+    // The slide shows its spinner until the reply is saved, and springs back if it isn't.
+    return work
+  }
+
+  return (
+    <div ref={box} data-sweep-keep="" className="min-w-0 flex-1">
+      <GlassSlideToConfirm
+        size="md"
+        fillClassName="bg-wine text-paper"
+        pendingLabel="Sending"
+        successLabel="Sent"
+        errorLabel="Not sent. Slide again"
+        onConfirm={send}
+        onConfirmError={(error) => toast.error('Your reply wasn’t sent', { description: error instanceof RsvpError ? error.message : 'Please try again in a moment.' })}
+      >
+        Slide to send
+      </GlassSlideToConfirm>
+    </div>
+  )
+}

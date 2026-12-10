@@ -1,0 +1,220 @@
+import { AirplaneTakeOff01Icon, Car01Icon, Hotel01Icon, Location01Icon, Navigation03Icon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { createFileRoute } from '@tanstack/react-router'
+import { useState, type ReactNode } from 'react'
+
+import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
+import { GlassAccordion, GlassAccordionContent, GlassAccordionItem, GlassAccordionTrigger } from '@/components/liquid-glass/glass-accordion'
+import { PageHeader } from '@/components/site/page-header'
+import { useMounted } from '@/components/site/use-mounted'
+import { venueById, wedding } from '@/content/wedding'
+import { formatDayMonth, formatTime } from '@/lib/format'
+import { mapsUrl } from '@/lib/calendar'
+
+export const Route = createFileRoute('/details')({
+  component: Details,
+})
+
+const SECTIONS = [
+  { value: 'schedule', label: 'Schedule' },
+  { value: 'travel', label: 'Travel' },
+  { value: 'attire', label: 'Attire' },
+  { value: 'faq', label: 'FAQ' },
+] as const
+type Section = (typeof SECTIONS)[number]['value']
+
+function Details() {
+  const [section, setSection] = useState<Section>('schedule')
+  return (
+    <main className="pb-dock">
+      <PageHeader eyebrow="The details" title="Everything you need" lead="When and where, how to get there, what to wear, and the answers to what guests usually ask." />
+      {/* A segmented control: one view at a time, the selection travels as a lens. */}
+      <div className="enter sticky top-0 z-20 mt-6 flex justify-center bg-paper/90 px-5 pt-[max(env(safe-area-inset-top),0.5rem)] pb-3 backdrop-blur-md [--i:3]">
+        <GlassTabs aria-label="Section" size="lg" value={section} onValueChange={setSection} options={SECTIONS} highlightClassName="bg-white" />
+      </div>
+      <div key={section} className="enter px-5 pt-4">
+        {section === 'schedule' && <Schedule />}
+        {section === 'travel' && <Travel />}
+        {section === 'attire' && <Attire />}
+        {section === 'faq' && <Faq />}
+      </div>
+    </main>
+  )
+}
+
+/** "Open in Maps": Apple Maps on an iPhone, Google Maps elsewhere (decided in the browser). */
+function MapsButton({ query, label }: { query: string; label: string }) {
+  const mounted = useMounted()
+  return (
+    <GlassButton asChild size="md" material="tinted" className="bg-ink text-paper" icon={<HugeiconsIcon icon={Navigation03Icon} />}>
+      <a href={mounted ? mapsUrl(query) : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`} target="_blank" rel="noopener noreferrer" aria-label={`${label}: open in Maps`}>
+        Directions
+      </a>
+    </GlassButton>
+  )
+}
+
+/** The day, always visible: content everyone needs is never hidden behind a press. */
+function Schedule() {
+  return (
+    <section aria-label="Schedule">
+      <ol className="relative flex flex-col gap-8 border-l border-wine/25 pl-6">
+        {wedding.schedule.map((item) => {
+          const venue = venueById(item.venueId)
+          return (
+            <li key={item.id} className="relative">
+              <span aria-hidden className="absolute top-1.5 -left-[1.95rem] size-3.5 rounded-full border-[3px] border-paper bg-wine" />
+              <p className="text-eyebrow font-medium text-ink-soft uppercase">
+                {formatDayMonth(item.startsAt)} · <time dateTime={item.startsAt}>{formatTime(item.startsAt)}</time>
+              </p>
+              <h2 className="mt-1 font-serif text-3xl leading-tight text-ink">{item.title}</h2>
+              <p className="mt-2 text-ink-soft">{item.description}</p>
+              {item.attire && <p className="mt-2 text-sm font-medium text-ink">Attire: {item.attire}</p>}
+              {venue && (
+                <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-paper-deep p-3 pl-4">
+                  <div className="min-w-0">
+                    <p className="flex items-start gap-1.5 font-medium text-ink">
+                      <HugeiconsIcon icon={Location01Icon} className="mt-1 size-4 shrink-0" />
+                      {venue.name}
+                    </p>
+                    <p className="mt-0.5 text-sm text-ink-soft">{venue.address}</p>
+                  </div>
+                  <MapsButton query={venue.mapsQuery} label={venue.name} />
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
+
+function InfoRow({ icon, title, children }: { icon: typeof Hotel01Icon; title: string; children: ReactNode }) {
+  return (
+    <div className="flex gap-4 border-t border-ink/10 py-5 first:border-t-0">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-paper-deep text-wine">
+        <HugeiconsIcon icon={icon} className="size-5" />
+      </span>
+      <div className="min-w-0">
+        <p className="font-medium text-ink">{title}</p>
+        <div className="mt-1 text-ink-soft">{children}</div>
+      </div>
+    </div>
+  )
+}
+
+function Travel() {
+  const { travel, venues } = wedding
+  return (
+    <div className="flex flex-col gap-10">
+      <section aria-labelledby="t-venues">
+        <h2 id="t-venues" className="font-serif text-title text-ink">
+          The venues
+        </h2>
+        <div className="mt-4 flex flex-col gap-3">
+          {venues.map((venue) => (
+            <div key={venue.id} className="rounded-3xl bg-paper-deep p-5">
+              <p className="font-serif text-2xl leading-tight text-ink">{venue.name}</p>
+              <p className="mt-1 text-ink-soft">{venue.address}</p>
+              {venue.note && <p className="mt-2 text-sm text-ink-soft">{venue.note}</p>}
+              <div className="mt-4">
+                <MapsButton query={venue.mapsQuery} label={venue.name} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section aria-labelledby="t-arrive">
+        <h2 id="t-arrive" className="font-serif text-title text-ink">
+          Getting there
+        </h2>
+        <div className="mt-2">
+          {travel.arriving.map((a) => (
+            <InfoRow key={a.id} icon={a.id === 'air' ? AirplaneTakeOff01Icon : Car01Icon} title={a.title}>
+              {a.body}
+            </InfoRow>
+          ))}
+          <InfoRow icon={Navigation03Icon} title="Getting around">
+            {travel.gettingAround}
+          </InfoRow>
+        </div>
+      </section>
+      <section aria-labelledby="t-stay">
+        <h2 id="t-stay" className="font-serif text-title text-ink">
+          Where to stay
+        </h2>
+        <div className="mt-2">
+          {travel.stay.map((s) => (
+            <InfoRow key={s.id} icon={Hotel01Icon} title={s.title}>
+              {s.body}
+            </InfoRow>
+          ))}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+/** The palette guests are invited to wear, as discs of colour a card of glass floats over and bends. */
+function Attire() {
+  const { attire } = wedding
+  return (
+    <section aria-labelledby="a-code">
+      <p className="text-eyebrow font-medium text-ink-soft uppercase">Dress code</p>
+      <h2 id="a-code" className="mt-1 font-serif text-display text-ink">
+        {attire.code}
+      </h2>
+      <p className="mt-3 text-lead text-ink-soft">{attire.description}</p>
+
+      <div className="relative isolate mt-8 h-80 overflow-hidden rounded-[2rem] bg-paper-deep">
+        {attire.palette.map((c, i) => (
+          <span
+            key={i}
+            aria-hidden
+            className="absolute size-36 rounded-full"
+            style={{ background: c.hex, left: `${[-8, 30, 62, 8, 48][i]}%`, top: `${[6, -10, 20, 52, 58][i]}%` }}
+          />
+        ))}
+        <GlassCard className="absolute inset-x-5 bottom-5 rounded-[1.5rem] p-4">
+          <p className="font-serif text-2xl leading-tight text-ink">Wear the sunset</p>
+          <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-soft">
+            {attire.palette.map((c, i) => (
+              <li key={i} className="flex items-center gap-1.5">
+                <span aria-hidden className="size-3 rounded-full" style={{ background: c.hex }} />
+                {c.name}
+              </li>
+            ))}
+          </ul>
+        </GlassCard>
+      </div>
+      <p className="mt-4 text-sm text-ink-soft">
+        <span className="font-medium text-ink">Please avoid:</span> {attire.avoid}
+      </p>
+    </section>
+  )
+}
+
+/** Questions and answers: a block of glass tiles that part to let one open, over colour. */
+function Faq() {
+  return (
+    <section aria-label="Questions">
+      <div className="relative isolate overflow-hidden rounded-[2rem] bg-blush px-3 py-6">
+        <span aria-hidden className="absolute -top-20 -right-16 -z-10 size-64 rounded-full bg-apricot" />
+        <span aria-hidden className="absolute -bottom-24 -left-20 -z-10 size-72 rounded-full bg-sage" />
+        <GlassAccordion variant="tiles" className="w-full">
+          {wedding.faq.map((item) => (
+            <GlassAccordionItem key={item.id} value={item.id}>
+              <GlassAccordionTrigger>{item.question}</GlassAccordionTrigger>
+              <GlassAccordionContent>{item.answer}</GlassAccordionContent>
+            </GlassAccordionItem>
+          ))}
+        </GlassAccordion>
+      </div>
+      <div className="mt-8 rounded-3xl bg-paper-deep p-5">
+        <p className="font-serif text-2xl text-ink">Gifts</p>
+        <p className="mt-1 text-ink-soft">{wedding.registry.note}</p>
+      </div>
+    </section>
+  )
+}

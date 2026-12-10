@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <!-- Two drops, one body: the couple's mark. Ivory on wine; the shapes stay inside the
+       maskable safe zone (the middle 80 %), so Android can crop the icon to any shape. -->
+  <rect width="512" height="512" fill="#6b1e2e"/>
+  <g fill="#f6f0e6">
+    <circle cx="200" cy="256" r="92"/>
+    <circle cx="322" cy="256" r="78"/>
+    <path d="M236 171C255 196 275 200 295 183L295 329C275 312 255 316 236 341Z"/>
+  </g>
+  <circle cx="352" cy="214" r="14" fill="#f0a35e"/>
+</svg>

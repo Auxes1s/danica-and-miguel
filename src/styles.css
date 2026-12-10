@@ -1,4 +1,117 @@
 @import 'tailwindcss';
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/instrument-serif/400-italic.css';
+@import '@fontsource-variable/geist/wght.css';
 
-/* Stack probe: replaced by the real design tokens once the stack is proven. */
+/* The site is one warm light theme. The kit's components use `dark:`, which Tailwind ties to
+   the OS by default: a guest in dark mode would get dark controls on this light page. Bind it
+   to an attribute the site controls instead (<html data-theme="light">, see __root.tsx). */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Display only: names, page titles, section headings. One weight (400) and its italic. */
+  --font-serif: 'Instrument Serif', ui-serif, Georgia, 'Times New Roman', serif;
+
+  /* "Golden hour": a PLACEHOLDER palette until the couple picks theirs. Change the values here
+     and every page, the glass tints and the RSVP's wave of colour follow (see lib/palette.ts). */
+  --color-paper: #f6f0e6;
+  --color-paper-deep: #ece2d2;
+  --color-ink: #231b17;
+  --color-ink-soft: #5c4f47; /* secondary text: 6.8:1 on paper */
+  --color-wine: #6b1e2e;
+  --color-terracotta: #c8643b; /* 3.4:1 on paper: large text and shapes only */
+  --color-apricot: #f0a35e;
+  --color-blush: #f2cfc0;
+  --color-sage: #8e9f86;
+  --color-olive: #4f5b3a;
+  --color-gold: #c9a24b;
+
+  /* Type: rem, so the reader's own text size still applies. Display sizes are one-offs. */
+  --text-eyebrow: 0.75rem;
+  --text-eyebrow--line-height: 1.4;
+  --text-eyebrow--letter-spacing: 0.22em;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.55;
+  --text-title: 2.25rem;
+  --text-title--line-height: 1.05;
+  --text-display: 3.25rem;
+  --text-display--line-height: 0.95;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+
+  --animate-rise: rise 0.7s var(--ease-out) both;
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 14px;
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    /* What the kit's controls (Switch, Checkbox) bend where nothing is drawn behind them. */
+    --glass-surface: var(--color-paper);
+    /* The floating tab bar: its height, its gap to the screen's edge, and the room content keeps clear of it. */
+    --dock-h: 3rem;
+    --dock-gap: max(env(safe-area-inset-bottom), 0.75rem);
+    --dock-room: calc(var(--dock-h) + var(--dock-gap) + 1.5rem);
+  }
+  html {
+    background: var(--color-paper);
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 1.5rem;
+  }
+  body {
+    min-height: 100dvh;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-apricot) 45%, transparent);
+  }
+  /* One focus style for the whole site. */
+  :focus-visible {
+    outline: 2px solid var(--color-wine);
+    outline-offset: 2px;
+  }
+  a,
+  button,
+  [role='button'],
+  [role='slider'],
+  [role='switch'],
+  [role='radio'] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Content clears the floating tab bar and the home indicator. */
+@utility pb-dock {
+  padding-bottom: var(--dock-room);
+}
+
+/* Content clears the notch / status bar. */
+@utility pt-safe {
+  padding-top: max(env(safe-area-inset-top), 1.25rem);
+}
+
+/* Entrance: CSS, once, and nothing but opacity under reduced motion. */
+@utility enter {
+  animation: var(--animate-rise);
+  animation-delay: calc(var(--i, 0) * 70ms);
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: fade;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
