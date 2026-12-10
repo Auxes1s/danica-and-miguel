@@ -52,10 +52,11 @@
     --dock-gap: max(env(safe-area-inset-bottom), 0.75rem);
     --dock-room: calc(var(--dock-h) + var(--dock-gap) + 1.5rem);
   }
-  /* The page's background follows what is under the top of the screen (ChromeTint): Safari
-     paints the bands behind its status bar and toolbar from it. Sections keep their own. */
+  /* One plain ivory page, with no theme-color: Safari's bars stay translucent and the page
+     scrolls under them. (Tinting the page background to the section under the top edge made
+     Safari paint solid coloured bands that lagged behind the scroll.) */
   html {
-    background: var(--chrome, var(--color-ivory));
+    background: var(--color-ivory);
     -webkit-text-size-adjust: 100%;
     /* Greenery and lights hang past the edges on purpose: never let them widen the page (a phone
        would zoom out to fit, and the fixed tab bar would slide off the bottom). `clip` makes no
@@ -66,7 +67,7 @@
   body {
     overflow-x: clip;
     min-height: 100dvh;
-    background: var(--chrome, var(--color-ivory));
+    background: var(--color-ivory);
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;

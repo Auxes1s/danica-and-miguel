@@ -9,8 +9,6 @@ import { SaveTheDate } from '@/components/home/save-the-date'
 import { ThePlace } from '@/components/home/the-place'
 
 export const Route = createFileRoute('/')({
-  // The browser's bars take the hero's French Blue on this page.
-  head: () => ({ meta: [{ name: 'theme-color', content: '#0072bb' }] }),
   component: Home,
 })
 

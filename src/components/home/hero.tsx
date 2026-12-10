@@ -26,7 +26,6 @@ export function Hero() {
   const { first, second } = wedding.couple
   return (
     <section
-      data-tint="#0072bb"
       aria-labelledby="names"
       className="pt-safe relative isolate flex min-h-[calc(100lvh+2.5rem)] flex-col overflow-hidden bg-linear-to-b from-french via-[#0a5f9e] to-french px-6 pb-[calc(100lvh_-_100svh_+_4rem)]"
     >

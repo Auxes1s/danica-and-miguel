@@ -40,9 +40,6 @@ then the details, then updates. Guests open it on their phones, so design and ch
 - `src/components/site/`: shared pieces:
   - the iOS-style tab bar (`dock.tsx`): hidden at the top of the home page until the guest
     scrolls, visible on every other page
-  - `chrome-tint.tsx`: the browser's own bars (Safari 26 paints them from the page background)
-    take the colour of the section under the top edge. Mark a full-bleed coloured section with
-    `data-tint="#hex"`.
   - accents: `fairy-lights.tsx`, `sprig.tsx` (greenery), `glow.tsx` (soft light)
   - motion: `letters.tsx` (letter-by-letter text)
   - `add-to-calendar.tsx`, `page-header.tsx`
@@ -67,6 +64,8 @@ then the details, then updates. Guests open it on their phones, so design and ch
 - **Safari's bars.** A section meant to reach the bottom of the screen on first load is sized
   with `lvh`, which runs under Safari's floating toolbar. Keep what must be seen within
   `100svh` minus about 1.5rem.
+  The page background stays plain ivory and there is no `theme-color`, so Safari's bars stay
+  translucent and the page scrolls under them; don't tint the page background to match a section.
 - **Hydration.** Every page is prerendered. Anything that depends on the clock, the URL's query,
   the device or localStorage renders only after mount (`useMounted`), or hydration breaks.
 - **What the glass sees.** The glass paints what is behind it from the DOM: colours, linear and

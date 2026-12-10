@@ -35,7 +35,7 @@ export function PhotoStrip() {
   const hook = (k: number) => (k === 0 ? 0 : k === n ? width : PAD + k * (FRAME + GAP) - GAP / 2)
   const twine = `M0 ${HOOK} ` + wedding.photos.map((_, k) => `Q${center(k)} ${2 * LOW - HOOK} ${hook(k + 1)} ${HOOK}`).join(' ')
   return (
-    <section data-tint="#f2ece0" aria-labelledby="photos" className="linen-weave mt-20 pt-14 pb-6">
+    <section aria-labelledby="photos" className="linen-weave mt-20 pt-14 pb-6">
       <div className="px-6">
         <Heading id="photos" eyebrow="Engagement photos">
           A few <em className="text-ink">favourites</em>
