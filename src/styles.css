@@ -22,6 +22,8 @@
   --color-french: #0072bb; /* the official colour: headings, buttons, the selected tab */
   --color-french-deep: #0b4f86; /* French Blue for small text on ivory, 7.9:1 */
   --color-sky: #a9cdee; /* pale French Blue: glows, soft fills */
+  --color-azure: #2a8bd0; /* French Blue, lit: the menu's glass over the hero (ivory on it is 3.5:1) */
+  --color-mist: #d3e5f5; /* French Blue, pale: the menu's glass over ivory */
   --color-ink: #16324f; /* body text: a deep blue ink, never black */
   --color-ink-soft: #546a80; /* secondary text, 5.2:1 */
   --color-sage: #9aab8a; /* greenery, light */
