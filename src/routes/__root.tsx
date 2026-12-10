@@ -1,7 +1,8 @@
-import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { HeadContent, Outlet, Scripts, createRootRoute, useMatchRoute } from '@tanstack/react-router'
+import type { CSSProperties, ReactNode } from 'react'
 
 import { GlassToaster } from '@/components/liquid-glass/glass-toast'
+import { ChromeTint, IVORY } from '@/components/site/chrome-tint'
 import { Dock } from '@/components/site/dock'
 import { NotFound } from '@/components/site/not-found'
 import { UpdatesNotifier } from '@/components/site/updates-notifier'
@@ -9,7 +10,7 @@ import { wedding } from '@/content/wedding'
 
 import appCss from '../styles.css?url'
 
-/** Where the site is served from: "/" locally, "/miguel-danica/" on GitHub Pages (BASE_PATH at build). */
+/** Where the site is served from: "/" locally, "/<repository>/" on GitHub Pages (BASE_PATH at build). */
 const BASE = import.meta.env.BASE_URL
 const TITLE = `${wedding.couple.first} & ${wedding.couple.second}`
 
@@ -71,8 +72,11 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: ReactNode }) {
+  // The page's background, which the browser's own bars take (see ChromeTint): the home page opens
+  // on its French Blue hero, so its first paint is blue; every other page is ivory.
+  const home = !!useMatchRoute()({ to: '/' })
   return (
-    <html lang="en" data-theme="light">
+    <html lang="en" data-theme="light" style={{ '--chrome': home ? '#0072bb' : IVORY } as CSSProperties}>
       <head>
         <HeadContent />
       </head>
@@ -92,6 +96,7 @@ function RootLayout() {
         <Outlet />
       </div>
       <Dock />
+      <ChromeTint />
       {/* Toasts stand at the top on a phone, clear of the tab bar and the thumb. */}
       <GlassToaster side="top" align="center" aria-label="Notifications" />
       <UpdatesNotifier />

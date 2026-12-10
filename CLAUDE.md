@@ -34,11 +34,18 @@ then the details, then updates. Guests open it on their phones, so design and ch
   - `/details`, `/rsvp`, `/updates`
   - `/404`: the shell GitHub Pages serves for unknown addresses
   A new page also goes in `PAGES` (`vite.config.ts`) and in `scripts/verify-static-build.mjs`.
+- `src/components/home/`: the homepage, in sections: `hero.tsx` (with the faint background
+  countdown, `days-to-go.tsx`), `save-the-date.tsx`, `our-story.tsx`, `photo-strip.tsx`,
+  `dress-code.tsx`, `the-place.tsx` and `closing.tsx`.
 - `src/components/site/`: shared pieces:
-  - the iOS-style tab bar (`dock.tsx`)
+  - the iOS-style tab bar (`dock.tsx`): hidden at the top of the home page until the guest
+    scrolls, visible on every other page
+  - `chrome-tint.tsx`: the browser's own bars (Safari 26 paints them from the page background)
+    take the colour of the section under the top edge. Mark a full-bleed coloured section with
+    `data-tint="#hex"`.
   - accents: `fairy-lights.tsx`, `sprig.tsx` (greenery), `glow.tsx` (soft light)
   - motion: `letters.tsx` (letter-by-letter text)
-  - `countdown.tsx`, `add-to-calendar.tsx`, `page-header.tsx`
+  - `add-to-calendar.tsx`, `page-header.tsx`
 - `src/components/rsvp/` and `src/lib/rsvp/`: the RSVP flow and its backends. The `demo` backend
   keeps replies on the guest's device and is in use. The `supabase` backend calls two
   hardened RPC functions; the Supabase project is not set up yet (deferred).
@@ -57,6 +64,9 @@ then the details, then updates. Guests open it on their phones, so design and ch
 - **Phone first.** Check every visual change with `scripts/shot.mjs` at 390×844. Desktop shows
   the same page as a centred 30rem column. The page must never scroll sideways: decorations hang
   past the edges on purpose, and `overflow-x: clip` contains them.
+- **Safari's bars.** A section meant to reach the bottom of the screen on first load is sized
+  with `lvh`, which runs under Safari's floating toolbar. Keep what must be seen within
+  `100svh` minus about 1.5rem.
 - **Hydration.** Every page is prerendered. Anything that depends on the clock, the URL's query,
   the device or localStorage renders only after mount (`useMounted`), or hydration breaks.
 - **What the glass sees.** The glass paints what is behind it from the DOM: colours, linear and

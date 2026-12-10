@@ -9,6 +9,10 @@ const longDate = fmt({ weekday: 'long', month: 'long', day: 'numeric', year: 'nu
 const shortDate = fmt({ month: 'short', day: 'numeric', year: 'numeric' })
 const dayMonth = fmt({ weekday: 'short', month: 'short', day: 'numeric' })
 const time = fmt({ hour: 'numeric', minute: '2-digit' })
+const weekday = fmt({ weekday: 'long' })
+const month = fmt({ month: 'long' })
+const monthYear = fmt({ month: 'long', year: 'numeric' })
+const calendarDay = fmt({ year: 'numeric', month: 'numeric', day: 'numeric' })
 
 /** Saturday, June 12, 2027 */
 export const formatLongDate = (iso: string) => longDate.format(new Date(iso))
@@ -18,6 +22,25 @@ export const formatShortDate = (iso: string) => shortDate.format(new Date(iso))
 export const formatDayMonth = (iso: string) => dayMonth.format(new Date(iso))
 /** 4:00 PM */
 export const formatTime = (iso: string) => time.format(new Date(iso))
+/** Friday */
+export const formatWeekday = (iso: string) => weekday.format(new Date(iso))
+/** July */
+export const formatMonth = (iso: string) => month.format(new Date(iso))
+/** July 2027 */
+export const formatMonthYear = (iso: string) => monthYear.format(new Date(iso))
+
+/** The calendar day a moment falls on, in the wedding's timezone: { year: 2027, month: 7, day: 9 }. */
+export function dayOf(at: string | number) {
+  const parts = calendarDay.formatToParts(new Date(at))
+  const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value)
+  return { year: part('year'), month: part('month'), day: part('day') }
+}
+
+/** Calendar days from `now` to the day of `iso`, in the wedding's timezone: 1 the day before, 0 on the day. */
+export function daysUntil(iso: string, now: number) {
+  const utc = ({ year, month, day }: ReturnType<typeof dayOf>) => Date.UTC(year, month - 1, day)
+  return Math.round((utc(dayOf(iso)) - utc(dayOf(now))) / 864e5)
+}
 
 /** "3 days ago", for update timestamps; falls back to the date after a week. */
 export function formatAgo(iso: string, now = Date.now()) {

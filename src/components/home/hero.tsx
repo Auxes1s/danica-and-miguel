@@ -1,0 +1,73 @@
+import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { Link } from '@tanstack/react-router'
+import type { CSSProperties } from 'react'
+
+import { GlassButton } from '@/components/liquid-glass'
+import { followGlass } from '@/components/liquid-glass/glass-layer'
+import { DraftMark } from '@/components/site/draft-mark'
+import { FairyLights } from '@/components/site/fairy-lights'
+import { Glow } from '@/components/site/glow'
+import { Letters } from '@/components/site/letters'
+import { wedding } from '@/content/wedding'
+import { formatLongDate, formatShortDate } from '@/lib/format'
+import { GREENS_ON_BLUE } from '@/lib/palette'
+
+import { DaysToGo } from './days-to-go'
+
+/**
+ * The first screen: French Blue at dusk, and a garland of greenery hung with fairy lights across
+ * the top. The page opens with the lights coming on, one after another along the wire, and the
+ * light of them coming up behind; then the names arrive out of a soft blur, Danica first. The
+ * days left sit far behind, faint. Everything that matters stays within the first screen:
+ * the hero runs under Safari's toolbar (`lvh`), its content stops short of it (`svh`).
+ */
+export function Hero() {
+  const { first, second } = wedding.couple
+  return (
+    <section
+      data-tint="#0072bb"
+      aria-labelledby="names"
+      className="pt-safe relative isolate flex min-h-[calc(100lvh+2.5rem)] flex-col overflow-hidden bg-linear-to-b from-french to-[#0a5f9e] px-6 pb-[calc(100lvh_-_100svh_+_4rem)]"
+    >
+      {/* The light of the garland coming up: a wide, low pool kept above the eyebrow (small text reads on pure French Blue). */}
+      <Glow light="warm" strength={0.36} className="light-up -top-28 left-1/2 -z-10 h-56 w-[38rem] -translate-x-1/2 [--after:350ms]" />
+      {/* Two strands, for depth: a far one, fainter and shallower, and the garland in front. */}
+      <FairyLights on={520} step={70} count={13} sag={0.42} wire="rgb(251 248 241 / 0.3)" className="-top-2 left-[-10%] h-[7.5rem] w-[120%] opacity-50" />
+      <FairyLights on={250} step={55} leaves={GREENS_ON_BLUE} count={17} sag={0.86} wire="rgb(251 248 241 / 0.45)" className="-top-1 -left-4 h-28 w-[calc(100%+2rem)]" />
+
+      <div className="flex min-h-12 items-center justify-end">
+        <DraftMark className="bg-ivory text-french" />
+      </div>
+
+      <p className="enter mt-[clamp(1.5rem,7svh,3.75rem)] text-center text-eyebrow font-medium text-ivory uppercase [--after:650ms]">Join us for the wedding of</p>
+      <h1 id="names" className="mt-4 text-center font-serif leading-[0.86] tracking-[-0.015em] text-ivory" style={{ fontSize: 'clamp(4rem, min(24vw, 11svh), 8.5rem)' }}>
+        <Letters text={first} delay={750} className="block" />
+        <span className="sr-only"> and </span>
+        <span aria-hidden className="letter block py-1 text-[0.5em] leading-none text-glow italic" style={{ '--d': '1150ms' } as CSSProperties}>
+          &amp;
+        </span>
+        <Letters text={second} delay={1250} className="block" />
+      </h1>
+
+      <div className="mt-7 flex flex-col items-center gap-3 text-center">
+        <span aria-hidden className="draw h-px w-24 bg-ivory/60 [--after:1650ms]" />
+        <p className="enter text-lead text-ivory [--after:1750ms]">{formatLongDate(wedding.startsAt)}</p>
+        <p className="enter -mt-2 text-ivory [--after:1830ms]">{wedding.city}</p>
+      </div>
+
+      {/* The days left, faint, in the room between the date and the RSVP (held from the first paint). */}
+      <DaysToGo className="min-h-[clamp(5rem,16svh,9rem)] flex-1" />
+
+      {/* The glass button rises in: let the glass follow it while it moves. */}
+      <div className="flex flex-col gap-3" onAnimationStart={(e) => followGlass(e.currentTarget)}>
+        <GlassButton asChild size="lg" material="tinted" className="enter bg-ivory text-french [--after:1950ms]" icon={<HugeiconsIcon icon={ArrowRight02Icon} />}>
+          <Link to="/rsvp" viewTransition>
+            RSVP
+          </Link>
+        </GlassButton>
+        <p className="enter text-center text-sm text-ivory [--after:2050ms]">Kindly reply by {formatShortDate(wedding.rsvp.deadline)}</p>
+      </div>
+    </section>
+  )
+}

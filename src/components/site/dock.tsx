@@ -5,6 +5,7 @@ import { Link, useMatchRoute } from '@tanstack/react-router'
 import { GlassLens } from '@/components/liquid-glass'
 
 import { useDockHidden } from './dock-state'
+import { useScrolled } from './use-scrolled'
 
 const ITEMS = [
   { to: '/', label: 'Home', icon: Home09Icon },
@@ -28,9 +29,20 @@ export function Dock() {
   const hidden = useDockHidden()
   const matchRoute = useMatchRoute()
   const active = ITEMS.find((item) => matchRoute({ to: item.to, fuzzy: item.to !== '/' }))?.to ?? null
+  // On the home page the bar waits below the screen until the guest scrolls: the first screen
+  // is the hero alone (and Safari's own toolbar is there). It slides up on the first scroll and
+  // tucks away again back at the top. Inner pages show it at once. (Prerendered hidden on home.)
+  const scrolled = useScrolled(24)
+  const shown = active !== '/' || scrolled
   if (hidden) return null
   return (
-    <nav aria-label="Main" className="enter pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-(--dock-gap)">
+    <nav
+      aria-label="Main"
+      inert={!shown}
+      className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-(--dock-gap) transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-opacity ${
+        shown ? '' : 'translate-y-[calc(100%+1rem)] opacity-0 motion-reduce:translate-y-0'
+      }`}
+    >
       <div className="pointer-events-auto mx-auto max-w-[26rem] rounded-full border border-white/80 bg-ivory/70 p-1.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_10px_36px_-10px_rgb(22_50_79/0.35)] ring-1 ring-ink/[0.06] backdrop-blur-2xl backdrop-saturate-150">
         {/* The lens's contract: options are role="tab", the selected one holds the flat pill. */}
         <div role="tablist" aria-label="Pages" data-glass-host="" className="relative isolate grid grid-cols-4">

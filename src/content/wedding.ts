@@ -28,17 +28,42 @@ export type ScheduleItem = {
 
 export type Faq = { id: string; question: string; answer: string }
 
+/** A chapter of the couple's story on the home page. */
+export type Chapter = { id: string; when: string; title: string; body: string }
+
+/** A frame in the home page's strip of engagement photos. */
+export type Photo = { id: string; caption: string }
+
 export const wedding = {
   /** True until every placeholder below is replaced. Shows a "Draft" mark on the site. */
   draft: true,
 
   couple: {
-    // Danica first, always: "Danica & Miguel", monogram "DM".
+    // Danica first, always: "Danica & Miguel".
     first: 'Danica',
     second: 'Miguel',
-    monogram: 'DM',
     hashtag: '[#DanicaAndMiguel]',
   },
+
+  /** The home page's story, oldest first: a few short chapters. PLACEHOLDERS, in your own words. */
+  story: [
+    { id: 'met', when: '[Year]', title: '[How we met]', body: '[Where you first met, and one thing you remember about that day.]' },
+    { id: 'together', when: '[Year]', title: '[Our first adventure]', body: '[A trip, a first home, or the moment you knew you were a team.]' },
+    { id: 'question', when: '[Year]', title: '[The question]', body: '[Where and how one of you asked, and what the other said.]' },
+  ] satisfies Chapter[],
+
+  /**
+   * The home page's strip of engagement photos, in order. PLACEHOLDERS: until a photo is in, a
+   * soft colour stands in for it. To add one, put it in public/ (about 800 px wide, under 200 KB)
+   * and an <img> in place of the colour in components/home/photo-strip.tsx.
+   */
+  photos: [
+    { id: 'one', caption: '[Caption]' },
+    { id: 'two', caption: '[Caption]' },
+    { id: 'three', caption: '[Caption]' },
+    { id: 'four', caption: '[Caption]' },
+    { id: 'five', caption: '[Caption]' },
+  ] satisfies Photo[],
 
   /** The date is confirmed: Friday, July 9, 2027. The times are PLACEHOLDERS. */
   startsAt: '2027-07-09T16:00:00+08:00',

@@ -15,3 +15,6 @@ export const PALETTE = {
 
 /** The wave that turns the page when an RSVP is sent, from its back to its front: deep, vivid, light, pale. */
 export const SWEEP_COLORS = [PALETTE.deep, PALETTE.french, PALETTE.sky, '#eaf3fc']
+
+/** Greenery on French Blue: the theme's sage, lifted to read on the blue (Sprig, and FairyLights' leaves). */
+export const GREENS_ON_BLUE = { light: '#b9c9a6', deep: '#7f9663' }
