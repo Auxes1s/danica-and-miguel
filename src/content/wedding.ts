@@ -3,8 +3,7 @@
  *
  * WIREFRAME: apart from the couple's names, every fact below is a PLACEHOLDER. Unknown text is
  * written in [square brackets]; dates, the timezone and the deadline are marked PLACEHOLDER.
- * While `draft` is true the site says so on every page. Replace the values with the couple's
- * own, then set `draft` to false.
+ * Replace the values with the couple's own.
  */
 
 export type Venue = {
@@ -35,9 +34,6 @@ export type Chapter = { id: string; when: string; title: string; body: string }
 export type Photo = { id: string; caption: string }
 
 export const wedding = {
-  /** True until every placeholder below is replaced. Shows a "Draft" mark on the site. */
-  draft: true,
-
   couple: {
     // Danica first, always: "Danica & Miguel".
     first: 'Danica',

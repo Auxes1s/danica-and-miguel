@@ -26,7 +26,7 @@ then the details, then updates. Guests open it on their phones, so design and ch
 ## Where things are
 
 - `src/content/wedding.ts`: every fact (names, date, venues, schedule, RSVP choices, FAQ,
-  attire). Unknown facts are **[bracketed placeholders]**. `draft: true` shows a Draft badge.
+  attire). Unknown facts are **[bracketed placeholders]**.
   Copy that states facts belongs here, never hard-coded in components.
 - `src/content/updates.ts`: news posts.
 - `src/routes/`:
