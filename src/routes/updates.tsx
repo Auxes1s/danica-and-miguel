@@ -28,7 +28,7 @@ function Updates() {
   }, [])
 
   return (
-    <main className="pb-dock">
+    <main className="pb-4">
       <PageHeader eyebrow="Updates" title="News from us" lead="Everything that changes, as the day gets closer. Newest first." />
       <InstallHint />
       <ol className="mt-8 flex flex-col gap-4 px-5">

@@ -77,7 +77,7 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
     const { party, reply } = view.lookup
     const anyone = reply.guests.some((g) => g.attending)
     return (
-      <main className="pb-dock relative isolate min-h-dvh overflow-hidden">
+      <main className="relative isolate min-h-dvh overflow-hidden">
         <RsvpScene />
         <PageHeader
           eyebrow={view.fresh ? 'Reply sent' : 'Your reply'}
@@ -113,7 +113,7 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
   }
 
   return (
-    <main className="pb-dock relative isolate min-h-dvh overflow-hidden">
+    <main className="relative isolate min-h-dvh overflow-hidden">
       <RsvpScene />
       <PageHeader eyebrow="RSVP" title="Kindly reply" lead={`For everyone on your invitation, by ${formatLongDate(wedding.rsvp.deadline)}.`} />
       <div className="px-5">

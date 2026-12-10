@@ -5,7 +5,6 @@ import { Link, useMatchRoute } from '@tanstack/react-router'
 import { GlassLens } from '@/components/liquid-glass'
 
 import { useDockHidden } from './dock-state'
-import { useScrolled } from './use-scrolled'
 
 const ITEMS = [
   { to: '/', label: 'Home', icon: Home09Icon },
@@ -15,39 +14,24 @@ const ITEMS = [
 ] as const
 
 /**
- * The tab bar, drawn the way iOS draws its own: a floating capsule across the bottom of the
- * screen, 64 px tall, the page frosted behind it, and the selected tab marked by a soft pill.
- * Choose another tab and the pill travels there as a lens of glass (the kit's GlassLens): it
- * swells as it goes and bends the tabs it passes. Hold the pill and drag along the bar to
- * choose, as on an iPhone; letting go picks the tab under it.
+ * The site's menu, drawn the way iOS draws its tab bar: a capsule, 64 px tall, frosted, the
+ * selected tab marked by a soft pill. Choose another tab and the pill travels there as a lens
+ * of glass (the kit's GlassLens): it swells as it goes and bends the tabs it passes. Hold the
+ * pill and drag along the bar to choose, as on an iPhone; letting go picks the tab under it.
  *
- * The capsule is CSS material (backdrop blur), not the kit's glass: a fixed bar of glass would
- * take a new picture of the page on every frame of a scroll, the dearest thing glass does on a
- * phone. The lens is glass only while it moves; at rest it is the flat pill, and costs nothing.
+ * It sits in the page, never pinned: at the top of the inner pages and at the foot of every
+ * page. iOS 26 Safari paints a solid band behind its status bar or toolbar whenever a fixed or
+ * sticky element sits near that edge (hidden or not), and the site's look is the page rolling
+ * under Safari's translucent bars. So nothing on the site is pinned.
  */
-export function Dock() {
+export function Dock({ where }: { where: 'top' | 'bottom' }) {
   const hidden = useDockHidden()
   const matchRoute = useMatchRoute()
   const active = ITEMS.find((item) => matchRoute({ to: item.to, fuzzy: item.to !== '/' }))?.to ?? null
-  // On the home page the bar waits below the screen until the guest scrolls: the first screen
-  // is the hero alone (and Safari's own toolbar is there). It slides up on the first scroll and
-  // tucks away again back at the top. Inner pages show it at once. (Prerendered hidden on home.)
-  //
-  // It floats: nothing of it, its shadow included, comes within 12 px of the bottom edge. iOS 26
-  // Safari paints a solid band under its toolbar when a pinned element sits on that edge;
-  // with none there, the page rolls under the toolbar, softly blurred.
-  const scrolled = useScrolled(24)
-  const shown = active !== '/' || scrolled
   if (hidden) return null
   return (
-    <nav
-      aria-label="Main"
-      inert={!shown}
-      className={`pointer-events-none fixed inset-x-4 bottom-(--dock-gap) z-40 transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-opacity ${
-        shown ? '' : 'translate-y-[calc(100%+var(--dock-gap)+1rem)] opacity-0 motion-reduce:translate-y-0'
-      }`}
-    >
-      <div className="pointer-events-auto mx-auto max-w-[26rem] rounded-full border border-white/80 bg-ivory/70 p-1.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_6px_20px_-8px_rgb(22_50_79/0.32)] ring-1 ring-ink/[0.06] backdrop-blur-2xl backdrop-saturate-150">
+    <nav aria-label={where === 'top' ? 'Main' : 'Main, again'} className={where === 'top' ? 'pt-safe px-4' : 'px-4 pt-10 pb-[calc(env(safe-area-inset-bottom)+2rem)]'}>
+      <div className="mx-auto max-w-[26rem] rounded-full border border-white/80 bg-ivory/70 p-1.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_6px_20px_-8px_rgb(22_50_79/0.32)] ring-1 ring-ink/[0.06] backdrop-blur-2xl backdrop-saturate-150">
         {/* The lens's contract: options are role="tab", the selected one holds the flat pill. */}
         <div role="tablist" aria-label="Pages" data-glass-host="" className="relative isolate grid grid-cols-4">
           <GlassLens value={active} />

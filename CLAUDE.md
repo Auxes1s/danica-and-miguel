@@ -38,8 +38,8 @@ then the details, then updates. Guests open it on their phones, so design and ch
   countdown, `days-to-go.tsx`), `save-the-date.tsx`, `our-story.tsx`, `photo-strip.tsx`,
   `dress-code.tsx`, `the-place.tsx` and `closing.tsx`.
 - `src/components/site/`: shared pieces:
-  - the iOS-style tab bar (`dock.tsx`): hidden at the top of the home page until the guest
-    scrolls, visible on every other page
+  - the menu (`dock.tsx`): an iOS-style tab bar capsule that sits in the page, at the top of
+    the inner pages and the foot of every page. Never pinned (see "Safari's bars").
   - accents: `fairy-lights.tsx`, `sprig.tsx` (greenery), `glow.tsx` (soft light)
   - motion: `letters.tsx` (letter-by-letter text)
   - `add-to-calendar.tsx`, `page-header.tsx`
@@ -64,8 +64,10 @@ then the details, then updates. Guests open it on their phones, so design and ch
 - **Safari's bars.** A section meant to reach the bottom of the screen on first load is sized
   with `lvh`, which runs under Safari's floating toolbar. Keep what must be seen within
   `100svh` minus about 1.5rem.
-  The page background stays plain ivory and there is no `theme-color`, so Safari's bars stay
-  translucent and the page scrolls under them; don't tint the page background to match a section.
+  The page scrolls under Safari's translucent bars: keep it that way. iOS 26 Safari paints a
+  solid band behind its status bar or toolbar whenever a fixed or sticky element sits near that
+  edge (even hidden or moved off screen), so nothing is pinned: no fixed or sticky bars, menus or
+  buttons. The page background stays plain ivory, with no `theme-color`.
 - **Hydration.** Every page is prerendered. Anything that depends on the clock, the URL's query,
   the device or localStorage renders only after mount (`useMounted`), or hydration breaks.
 - **What the glass sees.** The glass paints what is behind it from the DOM: colours, linear and
@@ -74,7 +76,7 @@ then the details, then updates. Guests open it on their phones, so design and ch
   what it sees.
 - **Moving glass.** When a glass host moves by transform, call `followGlass(el)`. Never put
   scroll-driven reveals on blocks that contain glass. Fixed glass over a scrolling page re-paints
-  every frame, so avoid it. That is why the tab bar is CSS material plus the kit's lens.
+  every frame, so avoid it. That is why the menu is CSS material plus the kit's lens.
 - **Motion.** CSS first: the `enter`, `letter`, `draw`, `reveal` and `twinkle` utilities in
   `styles.css`. Animate transform and opacity only, and fall back to opacity only under reduced
   motion. The RSVP's wave (`sweepPage`) is the app's one page turn.

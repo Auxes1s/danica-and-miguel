@@ -21,9 +21,8 @@ function Home() {
   return (
     <main className="overflow-x-clip">
       <Hero />
-      {/* The sheet keeps its own ivory (the page behind is French Blue while the hero is up) and
-          the room the tab bar needs at the foot. */}
-      <div className="pb-dock relative -mt-10 rounded-t-[2.5rem] bg-ivory">
+      {/* The ivory sheet slides up over the hero's lower edge. */}
+      <div className="relative -mt-10 rounded-t-[2.5rem] bg-ivory">
         <SaveTheDate />
         <OurStory />
         <PhotoStrip />

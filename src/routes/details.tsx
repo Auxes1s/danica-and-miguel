@@ -27,12 +27,12 @@ type Section = (typeof SECTIONS)[number]['value']
 function Details() {
   const [section, setSection] = useState<Section>('schedule')
   return (
-    <main className="pb-dock">
+    <main className="pb-4">
       <PageHeader eyebrow="The details" title="Everything you need" lead="When and where, how to get there, what to wear, and the answers to what guests usually ask." />
       {/* A segmented control: one view at a time, the selection travels as a lens. */}
-      {/* A floating pill, not a band across the top: a full-width pinned bar at the top edge
-          makes iOS 26 Safari paint a solid strip behind the status bar. */}
-      <div className="enter pointer-events-none sticky top-[max(env(safe-area-inset-top),0.75rem)] z-20 mt-6 flex justify-center px-5 [--i:3]">
+      {/* In the page, not pinned: a pinned element near the top edge makes iOS 26 Safari paint a
+          solid band behind the status bar. */}
+      <div className="enter mt-6 flex justify-center px-5 [--i:3]">
         <GlassTabs
           aria-label="Section"
           size="lg"
@@ -40,7 +40,7 @@ function Details() {
           onValueChange={setSection}
           options={SECTIONS}
           highlightClassName="bg-white"
-          className="pointer-events-auto !bg-ivory/90 shadow-[0_4px_14px_-6px_rgb(22_50_79/0.3)] backdrop-blur-md"
+          className="!bg-ivory/90 shadow-[0_4px_14px_-6px_rgb(22_50_79/0.3)]"
         />
       </div>
       <div key={section} className="enter px-5 pt-4">

@@ -6,7 +6,7 @@ import { Sprig } from './sprig'
 /** The top of an inner page: an eyebrow, a serif title in French Blue, a line under it, and a sprig of greenery. */
 export function PageHeader({ eyebrow, title, lead, children }: { eyebrow: string; title: ReactNode; lead?: ReactNode; children?: ReactNode }) {
   return (
-    <header className="pt-safe relative isolate px-5">
+    <header className="relative isolate px-5 pt-8">
       <Sprig flip className="top-10 -right-6 -z-10 h-36 w-32 opacity-70" />
       <div className="flex min-h-12 items-center justify-between">
         <p className="enter text-eyebrow font-medium text-olive uppercase">{eyebrow}</p>

@@ -13,7 +13,7 @@ export function NotFound() {
   const mounted = useMounted()
   if (!mounted) return null
   return (
-    <main className="pt-safe pb-dock relative isolate flex min-h-dvh flex-col justify-center overflow-hidden px-5">
+    <main className="relative isolate flex min-h-dvh flex-col justify-center overflow-hidden px-5">
       <Glow light="sky" strength={0.45} className="-top-40 -right-40 -z-10 size-[30rem]" />
       <Glow light="sage" strength={0.5} className="-bottom-40 -left-48 -z-10 size-[30rem]" />
       <p className="text-eyebrow font-medium text-ink-soft uppercase">Page not found</p>

@@ -47,10 +47,6 @@
     color-scheme: light;
     /* What the kit's controls (Switch, Checkbox) bend where nothing is drawn behind them. */
     --glass-surface: var(--color-ivory);
-    /* The floating tab bar: its height, its gap to the screen's edge, and the room content keeps clear of it. */
-    --dock-h: 4rem;
-    --dock-gap: max(env(safe-area-inset-bottom), 0.75rem);
-    --dock-room: calc(var(--dock-h) + var(--dock-gap) + 1.5rem);
   }
   /* One plain ivory page, with no theme-color: Safari's bars stay translucent and the page
      scrolls under them. (Tinting the page background to the section under the top edge made
@@ -59,7 +55,7 @@
     background: var(--color-ivory);
     -webkit-text-size-adjust: 100%;
     /* Greenery and lights hang past the edges on purpose: never let them widen the page (a phone
-       would zoom out to fit, and the fixed tab bar would slide off the bottom). `clip` makes no
+       would zoom out to fit, and anything fixed would slide off the bottom). `clip` makes no
        scroll container, so sticky elements keep working. */
     overflow-x: clip;
     scroll-padding-top: 1.5rem;
@@ -90,11 +86,6 @@
   [role='radio'] {
     -webkit-tap-highlight-color: transparent;
   }
-}
-
-/* Content clears the floating tab bar and the home indicator. */
-@utility pb-dock {
-  padding-bottom: var(--dock-room);
 }
 
 /* Content clears the notch / status bar (the page runs under it: black-translucent). */

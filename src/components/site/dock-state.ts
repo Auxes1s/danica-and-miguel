@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
-// The tab bar steps aside while a guest is inside the RSVP form, as an app hides its tab bar
-// in a task: one thing on the screen, and the form's own buttons where the thumb is.
+// The menu steps aside while a guest is inside the RSVP form, as an app hides its tab bar
+// in a task: one thing on the screen, and the form's own Back and Continue.
 
 let hidden = 0
 const listeners = new Set<() => void>()
@@ -19,7 +19,7 @@ export const useDockHidden = () =>
     () => false,
   )
 
-/** Hides the tab bar while the calling component is mounted and `when` is true. */
+/** Hides the menu while the calling component is mounted and `when` is true. */
 export function useHideDock(when = true) {
   useEffect(() => {
     if (!when) return

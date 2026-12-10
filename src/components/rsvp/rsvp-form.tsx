@@ -74,8 +74,8 @@ type Step = 'attending' | 'dinner' | 'extras' | 'review'
 
 /**
  * The reply, one question per screen, like an app: who is coming, dinner, a few extras, and
- * a last look before the slide that sends it. The tab bar steps aside; Back and Continue sit
- * where the thumb is.
+ * a last look before the slide that sends it. The menu steps aside; Back and Continue sit
+ * at the foot of each step.
  */
 export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (saved: SavedReply) => void; onExit: () => void }) {
   useHideDock()
@@ -125,7 +125,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
   const back = () => (at === 0 ? onExit() : go(at - 1))
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-svh flex-col">
       <header className="pt-safe flex items-center gap-3 px-5">
         <GlassButton size="md" material="tinted" aria-label="Close the RSVP" className="w-10 bg-white !px-0 text-ink" onClick={onExit}>
           <HugeiconsIcon icon={Cancel01Icon} />
@@ -141,7 +141,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
         Step {at + 1} of {steps.length}
       </p>
 
-      <section key={step} className="enter flex-1 px-5 pt-7 pb-44">
+      <section key={step} className="enter flex-1 px-5 pt-7 pb-10">
         {step === 'attending' && (
           <>
             <StepTitle title="Will you join us?" lead={`${formatLongDate(wedding.startsAt)} · ${wedding.city}`} />
@@ -261,15 +261,16 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
         )}
       </section>
 
-      {/* Where the thumb is: Back, and Continue or the slide that sends the reply. It floats
-          above the bottom edge with nothing pinned on it, so Safari lets the page roll under its toolbar. */}
-      <footer className="pointer-events-none fixed inset-x-0 bottom-(--dock-gap) z-30 mx-auto max-w-[30rem] px-5">
+      {/* Back, and Continue or the slide that sends the reply, at the foot of the step. In the page,
+          not pinned: a pinned bar near the bottom edge makes iOS 26 Safari paint a solid band
+          behind its toolbar. */}
+      <footer className="px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
         {problem && (
           <p role="alert" className="mx-auto mb-3 w-fit rounded-full bg-ivory/90 px-4 py-1.5 text-center text-sm font-medium text-french shadow-[0_4px_14px_-6px_rgb(22_50_79/0.3)] backdrop-blur-md">
             {problem}
           </p>
         )}
-        <div className="pointer-events-auto flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <GlassButton size="lg" material="tinted" aria-label={at === 0 ? 'Close the RSVP' : 'Back'} className="w-12 shrink-0 bg-white !px-0 text-ink" onClick={back}>
             <HugeiconsIcon icon={ArrowLeft02Icon} />
           </GlassButton>
