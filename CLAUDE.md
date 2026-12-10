@@ -38,8 +38,9 @@ then the details, then updates. Guests open it on their phones, so design and ch
   countdown, `days-to-go.tsx`), `save-the-date.tsx`, `our-story.tsx`, `photo-strip.tsx`,
   `dress-code.tsx`, `the-place.tsx` and `closing.tsx`.
 - `src/components/site/`: shared pieces:
-  - the menu (`site-menu.tsx`): a "Menu" pill at the top right of every page (in the hero on
-    home) that opens a glass list of the pages. Never pinned (see "Safari's bars").
+  - the menu (`site-menu.tsx`): a "Menu" pill that opens a glass list of the pages: at the top
+    right of every inner page, and on home beside the RSVP button at the foot of the hero (the
+    top of the hero belongs to the fairy lights). Never pinned (see "Safari's bars").
   - accents: `fairy-lights.tsx`, `sprig.tsx` (greenery), `glow.tsx` (soft light)
   - motion: `letters.tsx` (letter-by-letter text)
   - `add-to-calendar.tsx`, `page-header.tsx`

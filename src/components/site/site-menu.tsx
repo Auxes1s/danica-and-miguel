@@ -25,8 +25,9 @@ const TONES = {
 }
 
 /**
- * The site's menu: a small "Menu" pill at the top right of every page (in the hero on home) that
- * swells into a glass list of the pages, the current one ticked: the kit's GlassDropdownMenu.
+ * The site's menu: a small "Menu" pill that swells into a glass list of the pages, the current one
+ * ticked: the kit's GlassDropdownMenu. At the top right of every inner page; on home, beside the
+ * RSVP button at the foot of the hero, so the top of the hero is the garland's alone.
  *
  * The dropdown's own trigger is glass at a fixed 60% tint, black on a dark page (a near-black pill
  * over the blue hero) and white on a light one, and it is the only glass the swell can grow from.
@@ -39,7 +40,19 @@ const TONES = {
  * the site's look is the page rolling under Safari's translucent bars. A tap on the status bar
  * brings the guest back up to it.
  */
-export function SiteMenu({ on = 'ivory', className = '' }: { on?: keyof typeof TONES; className?: string }) {
+export function SiteMenu({
+  on = 'ivory',
+  size = 'md',
+  side = 'bottom',
+  className = '',
+}: {
+  on?: keyof typeof TONES
+  /** `lg` (48px) beside a large button, as in the home hero's last row. */
+  size?: 'md' | 'lg'
+  /** Where the list swells out to: `top` for a pill at the bottom of the screen. */
+  side?: 'top' | 'bottom'
+  className?: string
+}) {
   const navigate = useNavigate()
   const matchRoute = useMatchRoute()
   const current = PAGES.find((page) => matchRoute({ to: page.to, fuzzy: page.to !== '/' }))?.to
@@ -47,7 +60,7 @@ export function SiteMenu({ on = 'ivory', className = '' }: { on?: keyof typeof T
   return (
     <GlassDropdownMenu>
       {/* The hairline ring is the look without WebGL2: the kit drops it once the glass draws. */}
-      <GlassButtonGroup aria-label="Site" className={`ring-1 ring-inset ${tone.pill} ${className}`}>
+      <GlassButtonGroup aria-label="Site" size={size} className={`ring-1 ring-inset ${tone.pill} ${className}`}>
         <GlassDropdownMenuTrigger asChild>
           <GlassButtonGroupItem className="font-medium">
             <HugeiconsIcon icon={MenuTwoLineIcon} />
@@ -55,7 +68,7 @@ export function SiteMenu({ on = 'ivory', className = '' }: { on?: keyof typeof T
           </GlassButtonGroupItem>
         </GlassDropdownMenuTrigger>
       </GlassButtonGroup>
-      <GlassDropdownMenuContent align="end" className="min-w-44">
+      <GlassDropdownMenuContent side={side} align="end" className="min-w-44">
         {PAGES.map((page) => (
           <GlassDropdownMenuItem
             key={page.to}

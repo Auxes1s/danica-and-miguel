@@ -35,11 +35,8 @@ export function Hero() {
       <FairyLights on={520} step={70} count={13} sag={0.42} wire="rgb(251 248 241 / 0.3)" className="-top-2 left-[-10%] h-[7.5rem] w-[120%] opacity-50" />
       <FairyLights on={250} step={55} leaves={GREENS_ON_BLUE} count={17} sag={0.86} wire="rgb(251 248 241 / 0.45)" className="-top-1 -left-4 h-28 w-[calc(100%+2rem)]" />
 
-      <div className="flex min-h-12 items-center justify-end">
-        <SiteMenu on="blue" />
-      </div>
-
-      <p className="enter mt-[clamp(1.5rem,7svh,3.75rem)] text-center text-eyebrow font-medium text-ivory uppercase [--after:650ms]">Join us for the wedding of</p>
+      {/* The top is the garland's: the eyebrow starts below it (the menu is in the last row, beside RSVP). */}
+      <p className="enter mt-[calc(3rem+clamp(1.5rem,7svh,3.75rem))] text-center text-eyebrow font-medium text-ivory uppercase [--after:650ms]">Join us for the wedding of</p>
       <h1 id="names" className="mt-4 text-center font-serif leading-[0.86] tracking-[-0.015em] text-ivory" style={{ fontSize: 'clamp(4rem, min(24vw, 11svh), 8.5rem)' }}>
         <Letters text={first} delay={750} className="block" />
         <span className="sr-only"> and </span>
@@ -58,13 +55,17 @@ export function Hero() {
       {/* The days left, faint, in the room between the date and the RSVP (held from the first paint). */}
       <DaysToGo className="min-h-[clamp(5rem,16svh,9rem)] flex-1" />
 
-      {/* The glass button rises in: let the glass follow it while it moves. */}
+      {/* The glass buttons rise in: let the glass follow them while they move. The menu sits beside
+          RSVP, in thumb reach and clear of the lights, and its list swells upwards. */}
       <div className="flex flex-col gap-3" onAnimationStart={(e) => followGlass(e.currentTarget)}>
-        <GlassButton asChild size="lg" material="tinted" className="enter bg-ivory text-french [--after:1950ms]" icon={<HugeiconsIcon icon={ArrowRight02Icon} />}>
-          <Link to="/rsvp" viewTransition>
-            RSVP
-          </Link>
-        </GlassButton>
+        <div className="flex gap-3">
+          <GlassButton asChild size="lg" material="tinted" className="enter flex-1 bg-ivory text-french [--after:1950ms]" icon={<HugeiconsIcon icon={ArrowRight02Icon} />}>
+            <Link to="/rsvp" viewTransition>
+              RSVP
+            </Link>
+          </GlassButton>
+          <SiteMenu on="blue" size="lg" side="top" className="enter [--after:2000ms]" />
+        </div>
         <p className="enter text-center text-sm text-ivory [--after:2050ms]">Kindly reply by {formatShortDate(wedding.rsvp.deadline)}</p>
       </div>
     </section>
