@@ -36,13 +36,13 @@ export function Countdown({ to, className = '' }: { to: string; className?: stri
   return (
     <GlassCard tint={0.55} blur={2} className={`rounded-[28px] px-4 py-3.5 ${className}`}>
       {done ? (
-        <p className="py-2 text-center font-serif text-3xl text-ink">Just married</p>
+        <p className="py-2 text-center font-serif text-3xl text-ivory">Just married</p>
       ) : (
         <div role="timer" aria-label={parts ? `${parts.days} days to go` : 'Counting down'} className="grid grid-cols-4">
           <NumberFlowGroup>
             {UNITS.map(({ key, label }, i) => (
-              <div key={key} className={`flex flex-col items-center ${i ? 'border-l border-ink/10' : ''}`}>
-                <span aria-hidden className="font-serif text-[2.1rem] leading-none text-ink tabular-nums">
+              <div key={key} className={`flex flex-col items-center ${i ? 'border-l border-ivory/10' : ''}`}>
+                <span aria-hidden className="font-serif text-[2.1rem] leading-none text-ivory tabular-nums">
                   {parts ? (
                     <NumberFlow
                       value={parts[key]}
@@ -54,7 +54,7 @@ export function Countdown({ to, className = '' }: { to: string; className?: stri
                     '–'
                   )}
                 </span>
-                <span aria-hidden className="mt-1 text-[10px] font-medium tracking-[0.18em] text-ink-soft uppercase">
+                <span aria-hidden className="mt-1 text-[10px] font-medium tracking-[0.18em] text-ivory-soft uppercase">
                   {label}
                 </span>
               </div>

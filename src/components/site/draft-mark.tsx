@@ -6,7 +6,7 @@ export function DraftMark() {
   if (!wedding.draft) return null
   return (
     <span className="relative" title="Wireframe: dates, places and copy are placeholders">
-      <GlassBadge className="bg-wine text-paper">Draft</GlassBadge>
+      <GlassBadge className="bg-champagne text-night">Draft</GlassBadge>
       <span className="sr-only">Draft: dates, places and details on this site are placeholders.</span>
     </span>
   )

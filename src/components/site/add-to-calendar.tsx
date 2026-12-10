@@ -14,7 +14,7 @@ export function AddToCalendar({ className = '' }: { className?: string }) {
   // The Google link carries the site's address, known only in the browser.
   const mounted = useMounted()
   return (
-    <GlassButtonGroup aria-label="Add to calendar" size="lg" className={`bg-ink text-paper ${className}`}>
+    <GlassButtonGroup aria-label="Add to calendar" size="lg" className={`bg-ivory text-night ${className}`}>
       <GlassButtonGroupItem onClick={() => downloadIcs(siteUrl())}>
         <HugeiconsIcon icon={Calendar03Icon} />
         Add to Calendar

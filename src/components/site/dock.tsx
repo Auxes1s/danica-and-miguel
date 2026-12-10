@@ -32,15 +32,15 @@ export function Dock() {
         aria-label="Pages"
         size="lg"
         material={CLEAR ? 'clear' : 'tinted'}
-        className={CLEAR ? 'pointer-events-auto' : 'pointer-events-auto bg-[#fffaf3] text-ink'}
+        className={CLEAR ? 'pointer-events-auto' : 'pointer-events-auto bg-night-3 text-ivory'}
       >
         {ITEMS.map((item) => (
           <GlassButtonGroupItem
             key={item.to}
             asChild
-            className="min-w-[4.25rem] flex-col !gap-0.5 !px-3 !text-[11px] font-medium tracking-wide text-ink-soft data-[status=active]:font-semibold data-[status=active]:text-wine"
+            className="min-w-[4.25rem] flex-col !gap-0.5 !px-3 !text-[11px] font-medium tracking-wide text-ivory-soft data-[status=active]:font-semibold data-[status=active]:text-champagne"
           >
-            <Link to={item.to}>
+            <Link to={item.to} viewTransition>
               <HugeiconsIcon icon={item.icon} strokeWidth={1.8} />
               <span>{item.label}</span>
             </Link>

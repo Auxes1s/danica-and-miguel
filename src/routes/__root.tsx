@@ -47,13 +47,14 @@ export const Route = createRootRoute({
       // crawlers only read it at the root of the domain.)
       { name: 'robots', content: 'noindex, nofollow' },
       { name: 'referrer', content: 'strict-origin-when-cross-origin' },
-      { name: 'theme-color', content: '#f6f0e6' },
-      { name: 'color-scheme', content: 'light' },
+      { name: 'theme-color', content: '#140b0e' },
+      { name: 'color-scheme', content: 'dark' },
       // Added to the Home Screen, it opens like an app: full screen, its own name.
       { name: 'mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-title', content: 'M & D' },
-      { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
+      // The page runs under the status bar (pt-safe keeps content clear of it).
+      { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
       { property: 'og:title', content: TITLE },
       { property: 'og:description', content: 'RSVP, details and updates.' },
       { property: 'og:type', content: 'website' },
@@ -72,7 +73,7 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="light">
+    <html lang="en" data-theme="dark">
       <head>
         <HeadContent />
       </head>
@@ -87,7 +88,10 @@ function RootDocument({ children }: { children: ReactNode }) {
 function RootLayout() {
   return (
     <>
-      <Outlet />
+      {/* A phone's width, centred: the site is made for phones, and a desktop sees the same column. */}
+      <div className="mx-auto w-full max-w-[30rem]">
+        <Outlet />
+      </div>
       <Dock />
       {/* Toasts stand at the top on a phone, clear of the tab bar and the thumb. */}
       <GlassToaster side="top" align="center" aria-label="Notifications" />
