@@ -1,8 +1,9 @@
 import { Field } from '@ui-sdk/react/field'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import { GlassButton, GlassTabs } from '@/components/liquid-glass'
 import { GlassInput, GlassInputError } from '@/components/liquid-glass/glass-input'
+import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { FairyLights } from '@/components/site/fairy-lights'
 import { Glow } from '@/components/site/glow'
 import { Letters } from '@/components/site/letters'
@@ -280,6 +281,12 @@ export function WordCloud() {
   const [said, setSaid] = useState('')
   /** Whether the field's message is showing. */
   const [message, setMessage] = useState(false)
+  // A wrong answer shakes the field's row (a transform), the Add button's glass with it: the
+  // glass is told it moves.
+  const row = useRef<HTMLFormElement>(null)
+  useLayoutEffect(() => {
+    if (error && row.current) followGlass(row.current)
+  }, [error])
 
   const prompt = prompts.find((p) => p.id === promptId) ?? prompts[0]
 
@@ -397,7 +404,6 @@ export function WordCloud() {
                 key={c}
                 size="md"
                 material="tinted"
-                disabled={busy}
                 aria-pressed={on}
                 onClick={() => !on && void add(c)}
                 className={`min-w-0 flex-auto !px-3 text-[15px] ${on ? 'bg-french text-ivory' : 'bg-white text-french'}`}
@@ -409,6 +415,7 @@ export function WordCloud() {
         </div>
       ) : (
         <form
+          ref={row}
           className="mt-5"
           onSubmit={(event) => {
             event.preventDefault()
