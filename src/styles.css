@@ -237,26 +237,6 @@ html:not([data-sweep])::view-transition-new(root) {
   animation-duration: 0.4s;
 }
 
-/* A pen circling a day on the calendar, drawn as it scrolls into view. On an <svg> whose path
-   has pathLength="1" (the dash and its offset are inherited). Without scroll-driven animations
-   the circle is simply there; under reduced motion it fades in. */
-@utility ink {
-  stroke-dasharray: 1 2;
-  @supports (animation-timeline: view()) {
-    animation: ink linear both;
-    animation-timeline: view();
-    animation-range: entry 70% cover 55%;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    animation-name: fade;
-  }
-}
-@keyframes ink {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-
 /* A vine growing down beside the text as it scrolls by (from the top). Without scroll-driven
    animations, or under reduced motion, it is simply grown. */
 @utility grow {
@@ -301,6 +281,206 @@ html:not([data-sweep])::view-transition-new(root) {
   background-image:
     repeating-linear-gradient(0deg, rgb(255 255 255 / 0.5) 0 0.5px, transparent 0.5px 2.5px),
     repeating-linear-gradient(90deg, rgb(255 255 255 / 0.32) 0 0.5px, transparent 0.5px 3.5px);
+}
+
+/* ── Save the date ───────────────────────────────────────────────────────────────────────── */
+
+.wedding-calendar {
+  --calendar-radius: 1.75rem;
+  border-radius: var(--calendar-radius);
+}
+
+.wedding-calendar::before,
+.wedding-calendar::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -0.4375rem;
+  left: calc(50% - 2.25rem);
+  width: 0.3125rem;
+  height: 0.875rem;
+  border-radius: 1rem;
+  background: linear-gradient(90deg, var(--color-french-deep), var(--color-french));
+  box-shadow: 0 1px 2px rgb(22 50 79 / 0.2);
+}
+
+.wedding-calendar::after {
+  right: calc(50% - 2.25rem);
+  left: auto;
+}
+
+.calendar-pages {
+  display: grid;
+  grid-template-rows: minmax(19rem, auto);
+  border-radius: inherit;
+  box-shadow:
+    0 4px 0 -1px #e3dbcc,
+    0 7px 0 -2px #eee5d7,
+    0 9px 0 -3px #e7dfd0,
+    0 15px 26px -16px rgb(22 50 79 / 0.26);
+}
+
+.calendar-page {
+  grid-area: 1 / 1;
+  min-width: 0;
+  border-radius: inherit;
+}
+
+.calendar-paper {
+  height: 100%;
+  border: 1px solid rgb(22 50 79 / 0.09);
+  border-radius: var(--calendar-radius);
+  background: linear-gradient(var(--color-ivory), var(--color-linen));
+}
+
+.calendar-page-previous {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .calendar-page-previous[data-turn] {
+    --calendar-fold: 0.71;
+    --calendar-turn-time: 90ms;
+    display: block;
+    position: relative;
+    pointer-events: none;
+    perspective: 128rem;
+    perspective-origin: center top;
+  }
+
+  .calendar-page-previous::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(rgb(22 50 79 / 0.2), transparent 75%);
+    opacity: 0;
+  }
+
+  .calendar-sheet {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform-origin: center top;
+  }
+
+  /* Clip two copies of the same print so the lower part can bend as the sheet lifts. */
+  .calendar-sheet-upper,
+  .calendar-sheet-lower {
+    position: absolute;
+    inset-inline: 0;
+    transform-style: preserve-3d;
+  }
+
+  .calendar-sheet-upper {
+    top: 0;
+    height: calc(100% * var(--calendar-fold));
+  }
+
+  .calendar-sheet-lower {
+    top: calc(100% * var(--calendar-fold));
+    bottom: 0;
+    transform-origin: center top;
+  }
+
+  .calendar-sheet-front {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    backface-visibility: hidden;
+  }
+
+  .calendar-sheet-front .calendar-paper {
+    position: absolute;
+    inset-inline: 0;
+  }
+
+  .calendar-sheet-upper .calendar-paper {
+    top: 0;
+    height: calc(100% / var(--calendar-fold));
+  }
+
+  .calendar-sheet-lower .calendar-paper {
+    bottom: 0;
+    height: calc(100% / (1 - var(--calendar-fold)));
+  }
+
+  .calendar-sheet-upper::after,
+  .calendar-sheet-lower::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(var(--color-linen), var(--color-ivory));
+    transform: rotateX(180deg);
+    backface-visibility: hidden;
+  }
+
+  .calendar-sheet-upper::after {
+    border-radius: 0 0 var(--calendar-radius) var(--calendar-radius);
+  }
+
+  .calendar-sheet-lower::after {
+    border-radius: var(--calendar-radius) var(--calendar-radius) 0 0;
+  }
+
+  .wedding-calendar[data-flip] .calendar-ink {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1;
+  }
+
+  .calendar-page-previous[data-turn='playing'] .calendar-sheet {
+    animation: calendar-flip var(--calendar-turn-time) var(--ease-soft) both;
+  }
+
+  .calendar-page-previous[data-turn='playing'] .calendar-sheet-lower {
+    animation: calendar-bend var(--calendar-turn-time) var(--ease-soft) both;
+  }
+
+  .calendar-page-previous[data-turn='playing']::before {
+    animation: calendar-shadow var(--calendar-turn-time) ease-in-out both;
+  }
+
+  .calendar-page-previous[data-turn='playing'] :is(.calendar-sheet-upper, .calendar-sheet-lower)::after {
+    animation: fade 35ms ease-in calc(var(--calendar-turn-time) - 35ms) reverse both;
+  }
+
+  .wedding-calendar[data-flip='marking'] .calendar-ink {
+    animation: calendar-circle 160ms var(--ease-soft) both;
+  }
+}
+
+@keyframes calendar-flip {
+  from {
+    transform: rotateX(0);
+  }
+  to {
+    transform: rotateX(96deg);
+    visibility: hidden;
+  }
+}
+
+@keyframes calendar-bend {
+  0%, 100% {
+    transform: rotateX(0);
+  }
+  38% {
+    transform: rotateX(21deg);
+  }
+  72% {
+    transform: rotateX(8deg);
+  }
+}
+
+@keyframes calendar-shadow {
+  48% {
+    opacity: 1;
+  }
+}
+
+@keyframes calendar-circle {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 /* ── The word cloud (components/home/word-cloud.tsx) ─────────────────────────────────────── */
