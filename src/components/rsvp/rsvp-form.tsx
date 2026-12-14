@@ -10,7 +10,6 @@ import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { pullPage, sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'
-import { toast } from '@/components/liquid-glass/glass-toast'
 import { wedding } from '@/content/wedding'
 import { formatLongDate, formatShortDate } from '@/lib/format'
 import { PALETTE, SWEEP_COLORS } from '@/lib/palette'
@@ -273,7 +272,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
             <HugeiconsIcon icon={ArrowLeft02Icon} />
           </GlassButton>
           {step === 'review' ? (
-            <SendSlide code={party.code} reply={reply} onSent={onSent} />
+            <SendSlide code={party.code} reply={reply} onSent={onSent} onError={setProblem} />
           ) : (
             <GlassButton size="lg" material="tinted" className="flex-1 bg-french text-ivory" icon={<HugeiconsIcon icon={ArrowRight02Icon} />} onClick={next}>
               Continue
@@ -332,12 +331,20 @@ function Needs(props: { name: string; needs: boolean; dietary: string[]; note: s
   )
 }
 
+/** Why the reply wasn't sent, in words a guest can act on. */
+function notSent(error: unknown) {
+  if (!(error instanceof RsvpError)) return 'Your reply wasn’t sent. Please try again in a moment.'
+  return error.reason === 'closed' ? `${error.message} ${wedding.rsvp.help}` : error.message
+}
+
 /**
  * The one deliberate gesture of the site. The page leans in as the thumb is pulled; once the
  * reply is saved, a wave in the wedding's colours turns the page into the confirmation. Where
  * the wave can't play (reduced motion, no WebGL, no view transitions) the page just turns.
+ * If it isn't saved, the thumb springs back and `onError` says why, in the step's own message
+ * above the buttons (a toast would need a toaster pinned to the screen).
  */
-function SendSlide({ code, reply, onSent }: { code: string; reply: Reply; onSent: (saved: SavedReply) => void }) {
+function SendSlide({ code, reply, onSent, onError }: { code: string; reply: Reply; onSent: (saved: SavedReply) => void; onError: (message: string) => void }) {
   const box = useRef<HTMLDivElement>(null)
   const slider = () => box.current?.querySelector('[role="slider"]') ?? null
   useEffect(() => {
@@ -370,7 +377,7 @@ function SendSlide({ code, reply, onSent }: { code: string; reply: Reply; onSent
         successLabel="Sent"
         errorLabel="Not sent. Slide again"
         onConfirm={send}
-        onConfirmError={(error) => toast.error('Your reply wasn’t sent', { description: error instanceof RsvpError ? error.message : 'Please try again in a moment.' })}
+        onConfirmError={(error) => onError(notSent(error))}
       >
         Slide to send
       </GlassSlideToConfirm>
