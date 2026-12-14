@@ -293,31 +293,6 @@ html:not([data-sweep])::view-transition-new(root) {
 
 /* ── The word cloud (components/home/word-cloud.tsx) ─────────────────────────────────────── */
 
-/* A word floating in the air, never still: a slow loop of its own, `--ax` by `--ay` px wide,
-   `--t` long, starting `--d` into it. */
-@utility drift {
-  animation: drift var(--t, 8s) ease-in-out infinite;
-  animation-delay: var(--d, 0s);
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-@keyframes drift {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  25% {
-    translate: var(--ax) calc(var(--ay) * -1);
-  }
-  50% {
-    translate: calc(var(--ax) * -0.4) calc(var(--ay) * -1.4);
-  }
-  75% {
-    translate: calc(var(--ax) * -1) calc(var(--ay) * -0.3);
-  }
-}
-
 /* A word arriving in the cloud: a soft pop, one after another (`--i`). */
 @utility pop {
   animation: pop 0.75s var(--ease-out) both;
