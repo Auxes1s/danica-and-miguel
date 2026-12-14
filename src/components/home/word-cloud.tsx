@@ -27,6 +27,7 @@ const COLOURS = ['text-french', 'text-french', 'text-french-deep', 'text-olive',
 function display(text: string, prompt?: WordPrompt) {
   const choice = prompt?.choices?.find((c) => normalizeWord(c) === text)
   if (choice) return choice
+  if (prompt?.names) return text.replace(/'/g, '’').replace(/(^|\s)(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase())
   const names = [wedding.couple.first, wedding.couple.second]
   return text
     .replace(/'/g, '’')
@@ -64,8 +65,63 @@ function Sparks() {
   )
 }
 
-/** The cloud's box, in px at phone width: positions are kept as shares of it, so it stretches. */
-const BOX = { w: 318, h: 320 }
+/**
+ * Where words may float, in px from the cloud's middle: a rounded square stretched tall
+ * (|x/rx|⁴ + |y/ry|⁴ ≤ 1), so they gather in a cloud's shape. The drawn cloud (Puffs) is a
+ * little bigger all round.
+ */
+const AREA = { rx: 140, ry: 160 }
+const inArea = (x: number, y: number) => (x / AREA.rx) ** 4 + (y / AREA.ry) ** 4 <= 1
+
+/**
+ * The cloud itself, behind the words: a soft white body with puffs round its edge (a big
+ * crown on top and a soft flat base, like a real one), a pale French Blue underside, and a few warm specks of light about it.
+ * Inline SVG, gently rising and falling as one.
+ */
+function Puffs() {
+  // Hand-placed puffs (x, y, radius) on a rounded body with a soft flat base, as a cloud
+  // has: a big crown on top, smaller down the sides. They cover the corners of the words' area.
+  const puffs = [
+    [-88, -140, 52], [5, -166, 58], [95, -138, 50],
+    [-136, -62, 42], [138, -70, 40],
+    [-142, 30, 35], [143, 22, 35],
+  ]
+  const shape = (
+    <>
+      <ellipse cy="-10" rx="150" ry="150" />
+      <rect x="-170" y="38" width="340" height="140" rx="64" />
+      {puffs.map(([x, y, r], i) => (
+        <circle key={i} cx={x} cy={y} r={r} />
+      ))}
+    </>
+  )
+  const specks = [
+    [-168, -150, 2.6],
+    [162, -120, 2],
+    [-176, 60, 1.8],
+    [170, 110, 2.4],
+    [-120, 205, 1.6],
+    [128, -196, 1.8],
+  ]
+  return (
+    <div aria-hidden className="drift pointer-events-none absolute top-1/2 left-1/2 -z-10 size-0" style={{ '--ax': '0px', '--ay': '4px', '--t': '9s' } as CSSProperties}>
+      <svg viewBox="-190 -215 380 430" className="absolute -top-[215px] -left-[190px] h-[430px] w-[380px] overflow-visible">
+        <defs>
+          <radialGradient id="speck">
+            <stop offset="0%" stopColor="#fff4d6" />
+            <stop offset="45%" stopColor="#ffcf7f" stopOpacity="0.8" />
+            <stop offset="100%" stopColor="#ffb85c" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <g fill="#d3e5f5" transform="translate(0 10)">{shape}</g>
+        <g fill="#ffffff">{shape}</g>
+        {specks.map(([x, y, r], i) => (
+          <circle key={i} className="twinkle" cx={x} cy={y} r={r * 3.2} fill="url(#speck)" style={{ '--d': `-${i * 0.7}s`, '--t': `${2.2 + (i % 3) * 0.5}s` } as CSSProperties} />
+        ))}
+      </svg>
+    </div>
+  )
+}
 
 type Spot = { w: WordCount; rank: number; size: number; x: number; y: number }
 
@@ -85,7 +141,7 @@ function scatter(words: WordCount[], big: number, mine: string | undefined, prev
   const placed: { x: number; y: number; hw: number; hh: number }[] = []
   const spots: Spot[] = []
   // Room for each word's drift, so neighbours never touch as they move.
-  const PAD = 6
+  const PAD = 5
   const measure = (w: WordCount) => {
     const size = 0.95 + Math.sqrt(w.count / most) * (big - 0.95)
     const px = size * 16
@@ -94,28 +150,26 @@ function scatter(words: WordCount[], big: number, mine: string | undefined, prev
     return { size, hw: (Array.from(w.text).length * px * 0.37) / 2 + pill + PAD, hh: (px * 1.05) / 2 + pill / 3 + 3 }
   }
   const fits = (x: number, y: number, hw: number, hh: number) =>
-    x - hw >= -10 && x + hw <= BOX.w + 10 && y - hh >= 0 && y + hh <= BOX.h && !placed.some((p) => Math.abs(p.x - x) < p.hw + hw && Math.abs(p.y - y) < p.hh + hh)
+    inArea(x - hw, y - hh) && inArea(x + hw, y - hh) && inArea(x - hw, y + hh) && inArea(x + hw, y + hh) && !placed.some((p) => Math.abs(p.x - x) < p.hw + hw && Math.abs(p.y - y) < p.hh + hh)
   const put = (w: WordCount, rank: number, size: number, x: number, y: number, hw: number, hh: number) => {
     placed.push({ x, y, hw, hh })
     spots.push({ w, rank, size, x, y })
   }
-  // First every word that still fits where it was (nudged in from the edge if it has grown past
-  // it), so one word moving can't push the next out of its place; then new spots for the rest.
+  // First every word that still fits where it was, so one word moving can't push the next out
+  // of its place; then new spots for the rest.
   const rest: typeof order = []
   for (const o of order) {
     const was = prev.get(o.w.text)
     const { size, hw, hh } = measure(o.w)
-    const x = was && Math.min(Math.max(was.x, hw - 10), BOX.w + 10 - hw)
-    const y = was && Math.min(Math.max(was.y, hh), BOX.h - hh)
-    if (was && fits(x!, y!, hw, hh)) put(o.w, o.rank, size, x!, y!, hw, hh)
+    if (was && fits(was.x, was.y, hw, hh)) put(o.w, o.rank, size, was.x, was.y, hw, hh)
     else rest.push(o)
   }
   for (const { w, rank } of rest) {
     const { size, hw, hh } = measure(w)
     const start = (hash(w.text) % 628) / 100
-    for (let t = 0; t < 60; t += 0.07) {
-      const x = BOX.w / 2 + Math.cos(t + start) * t * 5.2
-      const y = BOX.h / 2 + Math.sin(t + start) * t * 3.4
+    for (let t = 0; t < 60; t += 0.05) {
+      const x = Math.cos(t + start) * t * 5.2
+      const y = Math.sin(t + start) * t * 3.6
       if (fits(x, y, hw, hh)) {
         put(w, rank, size, x, y, hw, hh)
         break
@@ -134,9 +188,11 @@ function scatter(words: WordCount[], big: number, mine: string | undefined, prev
  */
 function Cloud({ prompt, words, mine, fresh, onPick }: { prompt: WordPrompt; words: WordCount[]; mine?: string; fresh?: { text: string; n: number }; onPick: (text: string) => void }) {
   const where = useRef(new Map<string, { x: number; y: number }>())
-  const spots = scatter(words, prompt.choices ? 3 : 2.25, mine, where.current)
+  const spots = scatter(words, prompt.choices ? 2.8 : 2, mine, where.current)
   return (
-    <ul aria-label="What guests said" className="relative h-[20rem]">
+    <div className="relative isolate h-[26rem]">
+      <Puffs />
+      <ul aria-label="What guests said" className="absolute inset-0">
       {spots.map(({ w, rank, size, x, y }, i) => {
         const h = hash(w.text)
         const isMine = w.text === mine
@@ -148,8 +204,8 @@ function Cloud({ prompt, words, mine, fresh, onPick }: { prompt: WordPrompt; wor
           '--ay': `${2 + ((h >> 2) % 2)}px`,
           '--t': `${6 + ((h >> 4) % 40) / 10}s`,
           '--d': `-${((h >> 8) % 90) / 10}s`,
-          left: `${(x / BOX.w) * 100}%`,
-          top: `${(y / BOX.h) * 100}%`,
+          left: `calc(50% + ${x.toFixed(1)}px)`,
+          top: `calc(50% + ${y.toFixed(1)}px)`,
           transform: 'translate(-50%, -50%)',
         }
         return (
@@ -183,7 +239,8 @@ function Cloud({ prompt, words, mine, fresh, onPick }: { prompt: WordPrompt; wor
           </li>
         )
       })}
-    </ul>
+      </ul>
+    </div>
   )
 }
 

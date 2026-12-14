@@ -47,6 +47,8 @@ export type WordPrompt = {
   placeholder?: string
   maxWords: number
   choices?: string[]
+  /** Answers are names: shown with a capital to each word. */
+  names?: boolean
   samples: [string, number][]
 }
 
@@ -211,14 +213,15 @@ export const wedding = {
         samples: [['Miguel', 11], ['Danica', 7], ['Both of them', 5]],
       },
       {
-        id: 'first-fight',
-        tab: 'First fight',
-        ask: 'Their first married argument will be about…',
-        placeholder: 'e.g. the thermostat',
+        id: 'pet-name',
+        tab: 'Pet name',
+        ask: 'Name their future pet',
+        placeholder: 'e.g. Mochi',
         maxWords: 3,
+        names: true,
         samples: [
-          ['the thermostat', 6], ['the dishes', 5], ['karaoke', 4], ['directions', 4], ['the blanket', 3], ['pizza toppings', 3],
-          ['the remote', 2], ['parking', 2], ['who’s right', 2], ['snoring', 1], ['the playlist', 1], ['leftovers', 1],
+          ['Mochi', 7], ['Biscuit', 5], ['Adobo', 4], ['Sir Barks-a-lot', 4], ['Pancake', 3], ['Bantay', 3],
+          ['Ube', 2], ['Noodle', 2], ['Taho', 2], ['Chicharon', 1], ['Potato', 1], ['Kape', 1],
         ],
       },
     ] satisfies WordPrompt[],
