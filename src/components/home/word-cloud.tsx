@@ -425,6 +425,7 @@ export function WordCloud() {
                 aria-label={prompt.ask}
                 autoComplete="off"
                 autoCorrect="on"
+                autoCapitalize={prompt.names ? 'words' : undefined}
                 enterKeyHint="send"
                 maxLength={MAX_CHARS + 4}
                 placeholder={prompt.placeholder}

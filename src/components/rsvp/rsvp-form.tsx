@@ -1,7 +1,7 @@
 import { ArrowLeft02Icon, ArrowRight02Icon, Cancel01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
-import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { flushSync } from 'react-dom'
 
 import { GlassButton, GlassSlideToConfirm, GlassTabs } from '@/components/liquid-glass'
@@ -69,6 +69,17 @@ function replyFrom(party: Party, d: Draft): Reply {
 }
 
 type Step = 'attending' | 'dinner' | 'extras' | 'review'
+
+/**
+ * What the phone keyboard's Return key does in a field (the steps aren't forms, so it would do
+ * nothing): the next field, Continue, or just put the keyboard away. Pair with `enterKeyHint`.
+ */
+const onReturn = (then: (input: HTMLInputElement) => void) => (event: KeyboardEvent<HTMLInputElement>) => {
+  if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+  event.preventDefault()
+  then(event.currentTarget)
+}
+const done = onReturn((input) => input.blur())
 
 /**
  * The reply, one question per screen, like an app: who is coming, dinner, a few extras, and
@@ -209,7 +220,19 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
                     <>
                       <Field name="plus-one" className="flex flex-col gap-2">
                         <FieldLabel className="px-1 text-sm font-medium text-ink">Their name</FieldLabel>
-                        <GlassInput size="lg" tint={0.38} autoComplete="off" maxLength={LIMITS.plusOneName} value={draft.plusOne.name} onValueChange={(name) => set({ plusOne: { ...draft.plusOne, name } })} clearLabel="Clear name" className="w-full" />
+                        <GlassInput
+                          size="lg"
+                          tint={0.38}
+                          autoComplete="off"
+                          autoCapitalize="words"
+                          enterKeyHint="done"
+                          onKeyDown={done}
+                          maxLength={LIMITS.plusOneName}
+                          value={draft.plusOne.name}
+                          onValueChange={(name) => set({ plusOne: { ...draft.plusOne, name } })}
+                          clearLabel="Clear name"
+                          className="w-full"
+                        />
                       </Field>
                       {wedding.rsvp.meals && (
                         <GlassSelect
@@ -236,7 +259,19 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
               {anyone && (
                 <Field name="song" className="flex flex-col gap-2">
                   <FieldLabel className="px-1 text-sm font-medium text-ink">A song that gets you dancing</FieldLabel>
-                  <GlassInput size="lg" tint={0.38} autoComplete="off" maxLength={LIMITS.song} placeholder="Artist – song" value={draft.song} onValueChange={(song) => set({ song })} clearLabel="Clear song" className="w-full" />
+                  <GlassInput
+                    size="lg"
+                    tint={0.38}
+                    autoComplete="off"
+                    enterKeyHint="next"
+                    onKeyDown={onReturn(() => document.getElementById('rsvp-note')?.focus())}
+                    maxLength={LIMITS.song}
+                    placeholder="Artist – song"
+                    value={draft.song}
+                    onValueChange={(song) => set({ song })}
+                    clearLabel="Clear song"
+                    className="w-full"
+                  />
                 </Field>
               )}
               <div className="flex flex-col gap-2">
@@ -255,7 +290,24 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
               </div>
               <Field name="email" className="flex flex-col gap-2">
                 <FieldLabel className="px-1 text-sm font-medium text-ink">Email, for news about the day</FieldLabel>
-                <GlassInput size="lg" tint={0.38} type="email" inputMode="email" autoComplete="email" maxLength={LIMITS.email} placeholder="you@example.com" value={draft.email} onValueChange={(email) => set({ email })} clearLabel="Clear email" className="w-full" />
+                <GlassInput
+                  size="lg"
+                  tint={0.38}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  enterKeyHint="next"
+                  onKeyDown={onReturn((input) => {
+                    input.blur()
+                    next()
+                  })}
+                  maxLength={LIMITS.email}
+                  placeholder="you@example.com"
+                  value={draft.email}
+                  onValueChange={(email) => set({ email })}
+                  clearLabel="Clear email"
+                  className="w-full"
+                />
               </Field>
             </div>
           </>
@@ -344,7 +396,7 @@ function Needs(props: { name: string; needs: boolean; dietary: string[]; note: s
           </div>
           <Field name={`note-${props.name}`} className="flex flex-col gap-2">
             <FieldLabel className="px-1 text-sm font-medium text-ink">Anything else we should know?</FieldLabel>
-            <GlassInput size="lg" tint={0.38} autoComplete="off" maxLength={LIMITS.dietaryNote} value={props.note} onValueChange={props.onNote} clearLabel="Clear note" className="w-full" />
+            <GlassInput size="lg" tint={0.38} autoComplete="off" enterKeyHint="done" onKeyDown={done} maxLength={LIMITS.dietaryNote} value={props.note} onValueChange={props.onNote} clearLabel="Clear note" className="w-full" />
           </Field>
         </>
       )}
