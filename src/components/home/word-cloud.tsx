@@ -8,6 +8,7 @@ import { Glow } from '@/components/site/glow'
 import { Letters } from '@/components/site/letters'
 import { Sprig } from '@/components/site/sprig'
 import { useMounted } from '@/components/site/use-mounted'
+import { WRAP_MESSAGE } from '@/components/site/wrap-message'
 import { wedding, type WordPrompt } from '@/content/wedding'
 import { MAX_CHARS, WordsError, myWords, normalizeWord, rememberMyWord, wordProblem, wordsBackend, type WordCount } from '@/lib/words'
 
@@ -271,6 +272,8 @@ export function WordCloud() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [said, setSaid] = useState('')
+  /** Whether the field's message is showing. */
+  const [message, setMessage] = useState(false)
 
   const prompt = prompts.find((p) => p.id === promptId) ?? prompts[0]
 
@@ -314,7 +317,9 @@ export function WordCloud() {
   return (
     <section
       aria-labelledby="in-a-word"
-      className="relative isolate mx-4 mt-20 overflow-clip rounded-[2rem] bg-[linear-gradient(180deg,#e4eff9_0%,#f3f6f4_46%,#f2ece0_100%)] px-5 pt-20 pb-7"
+      // Without the preview's note under the form, its room stays: the field's message shows
+      // there, inside the card (it would be clipped by the card's edge otherwise).
+      className={`relative isolate mx-4 mt-20 overflow-clip rounded-[2rem] bg-[linear-gradient(180deg,#e4eff9_0%,#f3f6f4_46%,#f2ece0_100%)] px-5 pt-20 ${backend.kind === 'demo' ? 'pb-7' : 'pb-[4.5rem]'}`}
     >
       <Backdrop />
       <FairyLights className="top-0 -left-4 h-20 w-[calc(100%+2rem)]" sag={0.5} count={11} leaves={{ light: '#9aab8a', deep: '#5d6f45' }} />
@@ -382,46 +387,59 @@ export function WordCloud() {
         </div>
       ) : (
         <form
-          className="mt-5 flex items-start gap-2"
+          className="mt-5"
           onSubmit={(event) => {
             event.preventDefault()
             void add(draft)
           }}
         >
-          <Field name="word" invalid={!!error} className="relative min-w-0 flex-1">
-            <GlassInput
-              size="lg"
-              tint={0.6}
-              aria-label={prompt.ask}
-              autoComplete="off"
-              autoCorrect="on"
-              enterKeyHint="send"
-              maxLength={MAX_CHARS + 4}
-              placeholder={prompt.placeholder}
-              clearLabel="Clear"
-              value={draft}
-              onValueChange={(next) => {
-                setDraft(next)
-                if (error) setError('')
-              }}
-              className="w-full"
-            />
+          {/* The Field is the whole row, so the message under it is centred on the row and has
+              its width to wrap in (the row shakes together). */}
+          <Field name="word" invalid={!!error} className="relative flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <GlassInput
+                size="lg"
+                tint={0.6}
+                aria-label={prompt.ask}
+                autoComplete="off"
+                autoCorrect="on"
+                enterKeyHint="send"
+                maxLength={MAX_CHARS + 4}
+                placeholder={prompt.placeholder}
+                clearLabel="Clear"
+                value={draft}
+                onValueChange={(next) => {
+                  setDraft(next)
+                  if (error) setError('')
+                }}
+                className="w-full"
+              />
+            </div>
+            <GlassButton type="submit" size="lg" material="tinted" disabled={busy} className="shrink-0 bg-french text-ivory">
+              Add
+            </GlassButton>
             <div className="absolute inset-x-0 top-full mt-2">
               {error && (
-                <GlassInputError match hideAfter={2600} onShownChange={(shown) => !shown && setError('')}>
+                <GlassInputError
+                  match
+                  hideAfter={2600}
+                  onShownChange={(shown) => {
+                    setMessage(shown)
+                    if (!shown) setError('')
+                  }}
+                  className={WRAP_MESSAGE}
+                >
                   {error}
                 </GlassInputError>
               )}
             </div>
           </Field>
-          <GlassButton type="submit" size="lg" material="tinted" disabled={busy} className="shrink-0 bg-french text-ivory">
-            Add
-          </GlassButton>
         </form>
       )}
 
+      {/* The message floats over this note, which steps aside while it shows. */}
       {backend.kind === 'demo' && (
-        <p className="mt-8 text-center text-xs leading-relaxed text-ink-soft/90">
+        <p className={`mt-8 text-center text-xs leading-relaxed text-ink-soft/90 transition-opacity duration-200 ${message ? 'opacity-0' : ''}`}>
           Preview: these answers are samples, and yours stays on this phone until the guest list goes live.
         </p>
       )}

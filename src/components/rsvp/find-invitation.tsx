@@ -1,10 +1,12 @@
 import { Key01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import { GlassButton } from '@/components/liquid-glass'
 import { GlassInput, GlassInputError } from '@/components/liquid-glass/glass-input'
+import { followGlass } from '@/components/liquid-glass/glass-layer'
+import { WRAP_MESSAGE } from '@/components/site/wrap-message'
 import { wedding } from '@/content/wedding'
 import { formatLongDate } from '@/lib/format'
 import { DEMO_PARTIES } from '@/lib/rsvp/demo'
@@ -21,6 +23,23 @@ export function FindInvitation({ onFind, initialError }: { onFind: (code: string
   const [error, setError] = useState(initialError ?? '')
   const [busy, setBusy] = useState(false)
   const demo = rsvpBackend().kind === 'demo'
+
+  // The message under the field takes no room of its own (the kit's pill floats). One line fits
+  // in the gap above the button; a longer one wraps, and the button and the line under it move
+  // down out of its way while it shows, by a transform, with the glass told it moves (as the
+  // kit's own example does).
+  const message = useRef<HTMLDivElement>(null)
+  const below = useRef<HTMLDivElement>(null)
+  const [drop, setDrop] = useState(0)
+  useLayoutEffect(() => {
+    if (below.current) followGlass(below.current)
+  }, [drop])
+  const makeRoom = (shown: boolean) => {
+    const pills = message.current?.querySelectorAll<HTMLElement>('[aria-hidden] > span')
+    const height = shown && pills?.length ? pills[pills.length - 1].offsetHeight : 0
+    // The pill starts 12px under the field and the button 64px under it: keep 14px between them.
+    setDrop(Math.max(0, height - 38))
+  }
 
   const find = async (value: string) => {
     if (busy) return
@@ -74,20 +93,30 @@ export function FindInvitation({ onFind, initialError }: { onFind: (code: string
             inputClassName="tracking-[0.2em] uppercase placeholder:tracking-normal placeholder:normal-case"
           />
           <div className="absolute inset-x-0 top-full mt-2">
-            <GlassInputError match="valueMissing">Enter the code from your invitation.</GlassInputError>
-            {error && (
-              <GlassInputError match hideAfter={0}>
-                {error}
-              </GlassInputError>
-            )}
+            <GlassInputError match="valueMissing" className={WRAP_MESSAGE}>
+              Enter the code from your invitation.
+            </GlassInputError>
+            <div ref={message}>
+              {error && (
+                <GlassInputError match hideAfter={0} onShownChange={makeRoom} className={WRAP_MESSAGE}>
+                  {error}
+                </GlassInputError>
+              )}
+            </div>
           </div>
         </Field>
-        <GlassButton type="submit" size="lg" material="tinted" className="mt-12 bg-french text-ivory">
-          {busy ? 'Finding your invitation…' : 'Find my invitation'}
-        </GlassButton>
-        <p className="px-1 text-sm text-ink-soft">
-          It’s printed on your invitation, under the QR code. Can’t find it? {wedding.rsvp.help}
-        </p>
+        <div
+          ref={below}
+          className="mt-12 flex flex-col gap-4 transition-[translate] duration-[250ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none"
+          style={drop ? { translate: `0 ${drop}px` } : undefined}
+        >
+          <GlassButton type="submit" size="lg" material="tinted" className="bg-french text-ivory">
+            {busy ? 'Finding your invitation…' : 'Find my invitation'}
+          </GlassButton>
+          <p className="px-1 text-sm text-ink-soft">
+            It’s printed on your invitation, under the QR code. Can’t find it? {wedding.rsvp.help}
+          </p>
+        </div>
       </form>
 
       {demo && (
