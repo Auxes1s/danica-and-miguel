@@ -14,9 +14,9 @@ import { RsvpForm } from './rsvp-form'
 import { RsvpScene } from './scene'
 
 type View =
-  /** Prerendered HTML and the first moment in the browser: nothing about the guest is known yet. */
-  | { kind: 'boot' }
-  | { kind: 'find'; error?: string }
+  /** The code form: also the prerendered page, before anything about the guest is known.
+      `opening` is a code from the link or this device, being opened. */
+  | { kind: 'find'; error?: string; opening?: string }
   | { kind: 'form'; lookup: Lookup }
   | { kind: 'done'; lookup: Lookup & { reply: SavedReply }; fresh: boolean }
 
@@ -26,7 +26,7 @@ type View =
  */
 export function RsvpPage({ linkCode }: { linkCode?: string }) {
   const navigate = useNavigate()
-  const [view, setView] = useState<View>({ kind: 'boot' })
+  const [view, setView] = useState<View>({ kind: 'find' })
 
   /** Opens the invitation for this code; resolves with a problem to show, or null. */
   const open = async (raw: string): Promise<string | null> => {
@@ -53,7 +53,9 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
     // so a screenshot or a shared link doesn't carry it. The device remembers it instead.
     if (linkCode) void navigate({ to: '/rsvp', search: {}, replace: true })
     const code = linkCode || rememberedCode()
-    if (!code) return setView({ kind: 'find' })
+    if (!code) return
+    // The form shows the code while it opens: no screen of its own in between.
+    setView({ kind: 'find', opening: normalizeCode(code) })
     void open(code).then((problem) => {
       if (problem) setView({ kind: 'find', error: linkCode ? problem : undefined })
     })
@@ -121,13 +123,7 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
       <RsvpScene />
       <PageHeader eyebrow="RSVP" title="Kindly reply" lead={`For everyone on your invitation, by ${formatLongDate(wedding.rsvp.deadline)}.`} />
       <div className="px-5">
-        {view.kind === 'boot' ? (
-          <p className="mt-10 animate-pulse text-ink-soft" aria-live="polite">
-            Opening your invitation…
-          </p>
-        ) : (
-          <FindInvitation key={view.error ?? 'find'} onFind={open} initialError={view.error} />
-        )}
+        <FindInvitation key={view.error ?? 'find'} onFind={open} initialError={view.error} opening={view.opening} />
       </div>
     </main>
   )

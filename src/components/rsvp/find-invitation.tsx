@@ -7,6 +7,7 @@ import { GlassButton } from '@/components/liquid-glass'
 import { GlassInput, GlassInputError } from '@/components/liquid-glass/glass-input'
 import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { WRAP_MESSAGE } from '@/components/site/wrap-message'
+import { useMounted } from '@/components/site/use-mounted'
 import { wedding } from '@/content/wedding'
 import { formatLongDate } from '@/lib/format'
 import { DEMO_PARTIES } from '@/lib/rsvp/demo'
@@ -14,15 +15,22 @@ import { rsvpBackend, rsvpClosed } from '@/lib/rsvp'
 
 /**
  * The way in: the code printed on the invitation. A QR code on the card can carry it in the
- * link (…/rsvp?code=…), and then the guest never sees this screen.
+ * link (…/rsvp?code=…); `opening` is such a code (or the one this device remembers) while it
+ * opens: the field shows it and the button says so.
+ *
+ * Prerendered, so the field is there from the first paint (and, before the script has woken,
+ * the form still works: it submits ?code=… to this page). Whether replies have closed depends on
+ * the clock, so that is decided after mount.
  *
  * `onFind` resolves with an error to show, or null once the invitation opened.
  */
-export function FindInvitation({ onFind, initialError }: { onFind: (code: string) => Promise<string | null>; initialError?: string }) {
+export function FindInvitation({ onFind, initialError, opening }: { onFind: (code: string) => Promise<string | null>; initialError?: string; opening?: string }) {
   const [code, setCode] = useState('')
   const [error, setError] = useState(initialError ?? '')
   const [busy, setBusy] = useState(false)
   const demo = rsvpBackend().kind === 'demo'
+  const mounted = useMounted()
+  const waiting = busy || !!opening
 
   // The message under the field takes no room of its own (the kit's pill floats). One line fits
   // in the gap above the button; a longer one wraps, and the button and the line under it move
@@ -42,7 +50,7 @@ export function FindInvitation({ onFind, initialError }: { onFind: (code: string
   }
 
   const find = async (value: string) => {
-    if (busy) return
+    if (waiting) return
     setBusy(true)
     setError('')
     const problem = await onFind(value)
@@ -50,7 +58,7 @@ export function FindInvitation({ onFind, initialError }: { onFind: (code: string
     if (problem) setError(problem)
   }
 
-  if (rsvpClosed()) {
+  if (mounted && rsvpClosed()) {
     return (
       <div className="enter mt-8 rounded-3xl bg-linen/85 p-5">
         <p className="font-serif text-2xl text-ink">Replies have closed</p>
@@ -84,7 +92,7 @@ export function FindInvitation({ onFind, initialError }: { onFind: (code: string
             placeholder="e.g. ABCD2345"
             clearLabel="Clear code"
             start={<HugeiconsIcon icon={Key01Icon} />}
-            value={code}
+            value={opening ?? code}
             onValueChange={(next) => {
               setCode(next)
               if (error) setError('')
@@ -111,12 +119,15 @@ export function FindInvitation({ onFind, initialError }: { onFind: (code: string
           style={drop ? { translate: `0 ${drop}px` } : undefined}
         >
           <GlassButton type="submit" size="lg" material="tinted" className="bg-french text-ivory">
-            {busy ? 'Finding your invitation…' : 'Find my invitation'}
+            {waiting ? 'Finding your invitation…' : 'Find my invitation'}
           </GlassButton>
           <p className="px-1 text-sm text-ink-soft">
             It’s printed on your invitation, under the QR code. Can’t find it? {wedding.rsvp.help}
           </p>
         </div>
+        <p className="sr-only" aria-live="polite">
+          {waiting ? 'Finding your invitation…' : ''}
+        </p>
       </form>
 
       {demo && (
