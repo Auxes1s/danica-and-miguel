@@ -8,8 +8,26 @@ import { Heading } from './heading'
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 const MONTHS_TO_FLIP = 6
-const FLIP_LEAD_PX = 48
-const FLIP_DEADLINE_PX = 64
+// Viewport fractions where the scroll-driven flip begins (entering from bottom) and settles.
+const FLIP_START_VH = 0.92
+const FLIP_END_VH = 0.28
+const FLIP_SHARE = 0.82
+
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
+
+function bendAngle(t: number) {
+  if (t <= 0.38) return (t / 0.38) * 21
+  if (t <= 0.72) return 21 - ((t - 0.38) / 0.34) * 13
+  return 8 * (1 - (t - 0.72) / 0.28)
+}
+
+function shadowOpacity(t: number) {
+  return t <= 0.48 ? t / 0.48 : (1 - t) / 0.52
+}
+
+function backOpacity(t: number) {
+  return t <= 0.61 ? 1 : 1 - (t - 0.61) / 0.39
+}
 
 function CalendarPaper({ date, markDay = false }: { date: string; markDay?: boolean }) {
   const { year, month, day } = dayOf(date)
@@ -83,63 +101,92 @@ export function SaveTheDate() {
     if (!figure) return
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    if (reducedMotion.matches) return
-
     const pages = [...figure.querySelectorAll<HTMLElement>('.calendar-page-previous')].reverse()
-    let turn = 0
     let frame = 0
 
-    const turnPage = () => {
-      const underneath = pages[turn + 1]
-      if (underneath) underneath.dataset.turn = 'ready'
-      pages[turn].dataset.turn = 'playing'
-    }
-
-    const onAnimationEnd = (event: AnimationEvent) => {
-      if (event.animationName === 'calendar-circle') {
-        finish()
-        return
+    const clear = () => {
+      for (const page of pages) {
+        delete page.dataset.turn
+        page.style.removeProperty('--turn-angle')
+        page.style.removeProperty('--turn-bend')
+        page.style.removeProperty('--turn-shadow')
+        page.style.removeProperty('--turn-back')
       }
-      if (event.animationName !== 'calendar-flip') return
-      delete pages[turn].dataset.turn
-      turn += 1
-      if (turn < pages.length) turnPage()
-      else figure.dataset.flip = 'marking'
+      delete figure.dataset.flip
+      figure.style.removeProperty('--circle-offset')
     }
 
     const update = () => {
       frame = 0
-      const distance = figure.getBoundingClientRect().top - window.innerHeight
-      // Settle on the circled date before the first row comes into view.
-      if (distance <= -FLIP_DEADLINE_PX) {
-        finish()
+      if (reducedMotion.matches) {
+        clear()
         return
       }
-      if (distance > FLIP_LEAD_PX || figure.dataset.flip) return
-      figure.dataset.flip = 'playing'
-      turnPage()
+
+      const startY = window.innerHeight * FLIP_START_VH
+      const endY = window.innerHeight * FLIP_END_VH
+      const progress = clamp01((startY - figure.getBoundingClientRect().top) / (startY - endY))
+
+      if (progress >= 1) {
+        clear()
+        return
+      }
+
+      figure.dataset.flip = 'scrubbing'
+
+      if (progress <= 0) {
+        for (let i = 0; i < pages.length; i++) {
+          if (i === 0) pages[i].dataset.turn = 'ready'
+          else delete pages[i].dataset.turn
+        }
+        figure.style.setProperty('--circle-offset', '1')
+        return
+      }
+
+      if (progress < FLIP_SHARE) {
+        const flipPos = (progress / FLIP_SHARE) * pages.length
+        const active = Math.min(pages.length - 1, Math.floor(flipPos))
+        const t = flipPos - active
+
+        for (let i = 0; i < pages.length; i++) {
+          const page = pages[i]
+          if (i === active) {
+            page.dataset.turn = 'playing'
+            page.style.setProperty('--turn-angle', `${(t * 96).toFixed(2)}deg`)
+            page.style.setProperty('--turn-bend', `${bendAngle(t).toFixed(2)}deg`)
+            page.style.setProperty('--turn-shadow', shadowOpacity(t).toFixed(3))
+            page.style.setProperty('--turn-back', backOpacity(t).toFixed(3))
+          } else if (i === active + 1) {
+            page.dataset.turn = 'ready'
+          } else {
+            delete page.dataset.turn
+          }
+        }
+        figure.style.setProperty('--circle-offset', '1')
+        return
+      }
+
+      for (const page of pages) delete page.dataset.turn
+      const circleT = clamp01((progress - FLIP_SHARE) / (1 - FLIP_SHARE))
+      figure.style.setProperty('--circle-offset', (1 - circleT).toFixed(3))
     }
 
     const onViewportChange = () => {
       if (!frame) frame = requestAnimationFrame(update)
     }
 
-    const finish = () => {
+    window.addEventListener('scroll', onViewportChange, { passive: true })
+    window.addEventListener('resize', onViewportChange)
+    reducedMotion.addEventListener('change', onViewportChange)
+    update()
+
+    return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', onViewportChange)
       window.removeEventListener('resize', onViewportChange)
-      reducedMotion.removeEventListener('change', finish)
-      figure.removeEventListener('animationend', onAnimationEnd)
-      for (const page of pages) delete page.dataset.turn
-      delete figure.dataset.flip
+      reducedMotion.removeEventListener('change', onViewportChange)
+      clear()
     }
-
-    window.addEventListener('scroll', onViewportChange, { passive: true })
-    window.addEventListener('resize', onViewportChange)
-    reducedMotion.addEventListener('change', finish)
-    figure.addEventListener('animationend', onAnimationEnd)
-    update()
-    return finish
   }, [])
 
   return (

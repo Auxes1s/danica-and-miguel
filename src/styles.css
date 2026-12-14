@@ -341,7 +341,6 @@ html:not([data-sweep])::view-transition-new(root) {
 @media (prefers-reduced-motion: no-preference) {
   .calendar-page-previous[data-turn] {
     --calendar-fold: 0.71;
-    --calendar-turn-time: 90ms;
     display: block;
     position: relative;
     pointer-events: none;
@@ -426,61 +425,23 @@ html:not([data-sweep])::view-transition-new(root) {
 
   .wedding-calendar[data-flip] .calendar-ink {
     stroke-dasharray: 1 2;
-    stroke-dashoffset: 1;
+    stroke-dashoffset: var(--circle-offset, 1);
   }
 
   .calendar-page-previous[data-turn='playing'] .calendar-sheet {
-    animation: calendar-flip var(--calendar-turn-time) var(--ease-soft) both;
+    transform: rotateX(var(--turn-angle, 0deg));
   }
 
   .calendar-page-previous[data-turn='playing'] .calendar-sheet-lower {
-    animation: calendar-bend var(--calendar-turn-time) var(--ease-soft) both;
+    transform: rotateX(var(--turn-bend, 0deg));
   }
 
   .calendar-page-previous[data-turn='playing']::before {
-    animation: calendar-shadow var(--calendar-turn-time) ease-in-out both;
+    opacity: var(--turn-shadow, 0);
   }
 
   .calendar-page-previous[data-turn='playing'] :is(.calendar-sheet-upper, .calendar-sheet-lower)::after {
-    animation: fade 35ms ease-in calc(var(--calendar-turn-time) - 35ms) reverse both;
-  }
-
-  .wedding-calendar[data-flip='marking'] .calendar-ink {
-    animation: calendar-circle 160ms var(--ease-soft) both;
-  }
-}
-
-@keyframes calendar-flip {
-  from {
-    transform: rotateX(0);
-  }
-  to {
-    transform: rotateX(96deg);
-    visibility: hidden;
-  }
-}
-
-@keyframes calendar-bend {
-  0%, 100% {
-    transform: rotateX(0);
-  }
-  38% {
-    transform: rotateX(21deg);
-  }
-  72% {
-    transform: rotateX(8deg);
-  }
-}
-
-@keyframes calendar-shadow {
-  48% {
-    opacity: 1;
-  }
-}
-
-@keyframes calendar-circle {
-  to {
-    stroke-dashoffset: 0;
+    opacity: var(--turn-back, 1);
   }
 }
 
