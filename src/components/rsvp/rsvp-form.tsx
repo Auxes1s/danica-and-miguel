@@ -87,8 +87,15 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
   const step = steps[at]
   const reply = replyFrom(party, draft)
 
-  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
-  const setGuest = (id: string, patch: Partial<GuestDraft>) => setDraft((d) => ({ ...d, guests: { ...d.guests, [id]: { ...d.guests[id], ...patch } } }))
+  // Any change answers the message about what was missing (or about a send that failed).
+  const set = (patch: Partial<Draft>) => {
+    setProblem('')
+    setDraft((d) => ({ ...d, ...patch }))
+  }
+  const setGuest = (id: string, patch: Partial<GuestDraft>) => {
+    setProblem('')
+    setDraft((d) => ({ ...d, guests: { ...d.guests, [id]: { ...d.guests[id], ...patch } } }))
+  }
 
   /** What stops the guest from going on, in words, or '' when nothing does. */
   const blocker = (s: Step): string => {
@@ -262,12 +269,18 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
           not pinned: a pinned bar near the bottom edge makes iOS 26 Safari paint a solid band
           behind its toolbar. */}
       <footer className="px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
-        {problem && (
-          <p role="alert" className="mx-auto mb-3 w-fit rounded-full bg-ivory/90 px-4 py-1.5 text-center text-sm font-medium text-french shadow-[0_4px_14px_-6px_rgb(22_50_79/0.3)] backdrop-blur-md">
-            {problem}
-          </p>
-        )}
-        <div className="flex items-center gap-2">
+        <div className="relative flex items-center gap-2">
+          {/* What stops the guest lies over the room above the buttons: it takes none, so the
+              buttons never move under the thumb. */}
+          {problem && (
+            <p
+              key={problem}
+              role="alert"
+              className="enter absolute inset-x-0 bottom-full mx-auto mb-3 w-fit max-w-full rounded-[1.125rem] bg-ivory/90 px-4 py-1.5 text-center text-sm font-medium text-french shadow-[0_4px_14px_-6px_rgb(22_50_79/0.3)] backdrop-blur-md"
+            >
+              {problem}
+            </p>
+          )}
           <GlassButton size="lg" material="tinted" aria-label={at === 0 ? 'Close the RSVP' : 'Back'} className="w-12 shrink-0 bg-white !px-0 text-ink" onClick={back}>
             <HugeiconsIcon icon={ArrowLeft02Icon} />
           </GlassButton>
