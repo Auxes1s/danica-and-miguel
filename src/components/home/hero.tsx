@@ -3,6 +3,8 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState, type CSSProperties } from 'react'
 
+import firefly from '@/assets/ornaments/firefly.svg'
+import invitationFlourish from '@/assets/ornaments/invitation-flourish.svg'
 import { GlassButton } from '@/components/liquid-glass'
 import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { FairyLights } from '@/components/site/fairy-lights'
@@ -14,6 +16,12 @@ import { formatLongDate, formatShortDate } from '@/lib/format'
 import { GREENS_ON_BLUE } from '@/lib/palette'
 
 import { DaysToGo } from './days-to-go'
+
+// Keep the brightest points out of the names, date, and controls.
+const FIREFLIES = [
+  [12, 26, 10], [7, 43, 7], [18, 62, 15], [24, 72, 8],
+  [86, 20, 8], [89, 39, 12], [80, 52, 8], [86, 68, 15], [76, 73, 7],
+] as const
 
 /** Whether the hero's entrance has played in this visit (a page load). */
 let played = false
@@ -43,11 +51,31 @@ export function Hero() {
       data-again={again ? '' : undefined}
       className="pt-safe relative isolate flex min-h-[calc(100lvh+2.5rem)] flex-col overflow-hidden bg-linear-to-b from-french via-[#0a5f9e] to-french px-6 pb-[calc(100lvh_-_100svh_+_4rem)]"
     >
-      {/* The light of the garland coming up: a wide, low pool kept above the eyebrow (small text reads on pure French Blue). */}
-      <Glow light="warm" strength={0.36} className="light-up top-10 left-1/2 -z-10 h-56 w-[38rem] -translate-x-1/2 [--after:200ms]" />
-      {/* Two strands, for depth: a far one, fainter and shallower, and the garland in front. */}
-      <FairyLights on={300} step={42} count={13} sag={0.42} wire="rgb(251 248 241 / 0.3)" className="-top-2 left-[-10%] h-[7.5rem] w-[120%] opacity-50" />
-      <FairyLights on={150} step={33} leaves={GREENS_ON_BLUE} count={17} sag={0.86} wire="rgb(251 248 241 / 0.45)" className="-top-1 -left-4 h-28 w-[calc(100%+2rem)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        {FIREFLIES.map(([x, y, size], i) => (
+          <img
+            key={`${x}-${y}`}
+            src={firefly}
+            alt=""
+            width={size}
+            height={size}
+            className="twinkle absolute opacity-75"
+            style={{ left: `${x}%`, top: `${y}%`, '--t': `${2.1 + (i % 5) * 0.37}s`, '--d': `-${i * 0.41}s` } as CSSProperties}
+          />
+        ))}
+      </div>
+      <Glow light="warm" strength={0.27} className="light-up -top-12 left-1/2 -z-10 h-64 w-[32rem] -translate-x-1/2 [--after:200ms]" />
+      <FairyLights
+        flowers
+        hanging
+        on={150}
+        step={40}
+        leaves={GREENS_ON_BLUE}
+        count={15}
+        sag={0.76}
+        wire="rgb(251 248 241 / 0.38)"
+        className="-top-1 -left-[8%] h-28 w-[112%]"
+      />
 
       {/* The top is the garland's: the eyebrow starts below it (the menu is in the last row, beside RSVP). */}
       <p className="enter mt-[calc(3rem+clamp(1.5rem,7svh,3.75rem))] text-center text-eyebrow font-medium text-ivory uppercase [--after:400ms]">Join us for the wedding of</p>
@@ -61,7 +89,9 @@ export function Hero() {
       </h1>
 
       <div className="mt-7 flex flex-col items-center gap-3 text-center">
-        <span aria-hidden className="draw h-px w-24 bg-ivory/60 [--after:1000ms]" />
+        <span aria-hidden className="draw pointer-events-none relative h-px w-24 [--after:1000ms]">
+          <img src={invitationFlourish} alt="" className="absolute inset-x-0 top-1/2 w-full -translate-y-1/2" />
+        </span>
         <p className="enter text-lead text-ivory [--after:1050ms]">{formatLongDate(wedding.startsAt)}</p>
         <p className="enter -mt-2 text-ivory [--after:1100ms]">{wedding.city}</p>
       </div>

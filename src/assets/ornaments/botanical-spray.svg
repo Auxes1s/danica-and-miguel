@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 226">
+  <defs>
+    <path id="leaf" d="M0 0Q8-14 24-14 19-2 0 0Z"/>
+    <g id="bloom" fill="#fbf8f1" stroke="#cdb68c" stroke-opacity=".67" stroke-width=".55">
+      <ellipse id="petal" cy="-6" rx="3.5" ry="6"/>
+      <use href="#petal" transform="rotate(72)"/>
+      <use href="#petal" transform="rotate(144)"/>
+      <use href="#petal" transform="rotate(216)"/>
+      <use href="#petal" transform="rotate(288)"/>
+      <circle r="2.6" fill="#e3c382"/>
+    </g>
+  </defs>
+
+  <g fill="none" stroke="#a6bb9d" stroke-linecap="round">
+    <path d="M3 226C17 198 14 172 34 144 54 116 39 89 44 63 47 44 57 31 64 19" stroke-width="1.3"/>
+    <path d="M24 163C49 160 68 141 74 115 77 101 82 92 91 86M38 136C20 122 17 98 24 82M63 144C73 144 80 136 84 128" stroke-width=".85"/>
+    <path d="M43 88C36 81 32 71 35 64M27 158C22 150 18 145 11 142" stroke-width=".75"/>
+  </g>
+
+  <g fill="#b9c9a6">
+    <use href="#leaf" transform="translate(12 204) rotate(-100) scale(.65)"/>
+    <use href="#leaf" transform="translate(19 181) rotate(6) scale(.84)"/>
+    <use href="#leaf" transform="translate(33 146) rotate(-94) scale(.58)"/>
+    <use href="#leaf" transform="translate(43 117) rotate(-13) scale(.78)"/>
+    <use href="#leaf" transform="translate(45 62) rotate(-7) scale(.74)"/>
+    <use href="#leaf" transform="translate(62 145) rotate(6) scale(.7)"/>
+    <use href="#leaf" transform="translate(76 107) rotate(-55) scale(.59)"/>
+  </g>
+  <g fill="#83a48e">
+    <use href="#leaf" transform="translate(18 184) rotate(-139) scale(.77)"/>
+    <use href="#leaf" transform="translate(31 153) rotate(26) scale(.63)"/>
+    <use href="#leaf" transform="translate(23 106) rotate(-96) scale(.54)"/>
+    <use href="#leaf" transform="translate(45 80) rotate(-126) scale(.72)"/>
+    <use href="#leaf" transform="translate(68 133) rotate(-107) scale(.66)"/>
+  </g>
+
+  <use href="#bloom" transform="translate(64 19) rotate(14) scale(.86)"/>
+  <use href="#bloom" transform="translate(23 82) rotate(-15) scale(.62)"/>
+  <use href="#bloom" transform="translate(91 86) rotate(22) scale(.79)"/>
+  <use href="#bloom" transform="translate(84 128) rotate(13) scale(.46)"/>
+  <g fill="#e4d2a7">
+    <ellipse cx="35" cy="63" rx="2" ry="3" transform="rotate(18 35 63)"/>
+    <ellipse cx="11" cy="142" rx="1.8" ry="2.8" transform="rotate(-58 11 142)"/>
+  </g>
+</svg>
