@@ -32,6 +32,14 @@ export function FindInvitation({ onFind, initialError, opening }: { onFind: (cod
   const mounted = useMounted()
   const waiting = busy || !!opening
 
+  // A code typed before the script woke (the form is prerendered) would be emptied as the page
+  // hydrates: it is read during hydration, while the field still holds it, and put back before
+  // the next paint. (Reading the page here renders nothing, so the hydration still matches.)
+  const [typedEarly] = useState(() => (typeof document === 'undefined' ? '' : (document.querySelector<HTMLInputElement>('form input[name="code"]')?.value ?? '')))
+  useLayoutEffect(() => {
+    if (typedEarly) setCode(typedEarly)
+  }, [typedEarly])
+
   // The message under the field takes no room of its own (the kit's pill floats). One line fits
   // in the gap above the button; a longer one wraps, and the button and the line under it move
   // down out of its way while it shows, by a transform, with the glass told it moves (as the
