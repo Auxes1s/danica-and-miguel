@@ -7,7 +7,6 @@ import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { FairyLights } from '@/components/site/fairy-lights'
 import { Glow } from '@/components/site/glow'
 import { Letters } from '@/components/site/letters'
-import { Sprig } from '@/components/site/sprig'
 import { useMounted } from '@/components/site/use-mounted'
 import { WRAP_MESSAGE } from '@/components/site/wrap-message'
 import { wedding, type WordPrompt } from '@/content/wedding'
@@ -241,9 +240,7 @@ function Cloud({ prompt, words, mine, fresh, onPick }: { prompt: WordPrompt; wor
 }
 
 /**
- * What the glass bends: pools of warm light and pale French Blue, and greenery reaching in
- * from the sides behind the tabs and the field, all still (gradients and inline SVG, which the
- * glass sees), so their rims catch them. Clear of the words.
+ * Pools of warm light, pale French Blue and sage behind the glass tabs and field.
  */
 function Backdrop() {
   return (
@@ -253,8 +250,6 @@ function Backdrop() {
       <Glow light="warm" strength={0.5} className="top-[30rem] left-[30%] size-52" />
       <Glow light="sage" strength={0.45} className="bottom-6 -left-12 size-56" />
       <Glow light="sky" strength={0.6} className="-right-10 bottom-0 size-48" />
-      <Sprig flip className="top-[11.5rem] -right-9 h-28 w-24" />
-      <Sprig className="bottom-[4.5rem] -left-9 h-32 w-28" />
     </div>
   )
 }
@@ -351,7 +346,7 @@ export function WordCloud() {
       className={`relative isolate mx-4 mt-20 overflow-clip rounded-[2rem] bg-[linear-gradient(180deg,#e4eff9_0%,#f3f6f4_46%,#f2ece0_100%)] px-5 pt-20 ${backend.kind === 'demo' ? 'pb-7' : 'pb-[4.5rem]'}`}
     >
       <Backdrop />
-      <FairyLights className="top-0 -left-4 h-20 w-[calc(100%+2rem)]" sag={0.5} count={11} leaves={{ light: '#9aab8a', deep: '#5d6f45' }} />
+      <FairyLights vine="left" className="top-0 -left-4 h-20 w-[calc(100%+2rem)]" sag={0.5} count={11} />
       <Heading id="in-a-word" eyebrow="Over to you">
         Say it in a <em className="text-ink">word</em>
       </Heading>

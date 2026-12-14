@@ -18,7 +18,7 @@ export function Closing() {
   const { first, second, hashtag } = wedding.couple
   return (
     <section aria-labelledby="closing" className="relative isolate mx-4 mt-20 overflow-clip rounded-[2rem] bg-french px-6 pt-24 pb-10 text-center">
-      <FairyLights flowers className="top-0 -left-4 h-24 w-[calc(100%+2rem)]" sag={0.6} count={13} wire="rgb(251 248 241 / 0.45)" leaves={GREENS_ON_BLUE} />
+      <FairyLights flowers vine="right" className="top-0 -left-4 h-24 w-[calc(100%+2rem)]" sag={0.6} count={13} wire="rgb(251 248 241 / 0.45)" leaves={GREENS_ON_BLUE} />
       <Glow light="warm" strength={0.26} className="-top-20 left-1/2 -z-10 size-[24rem] -translate-x-1/2" />
 
       <h2 id="closing" className="reveal font-serif text-[3.1rem] leading-none text-ivory">

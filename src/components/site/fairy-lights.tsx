@@ -1,11 +1,27 @@
 import { useId, type CSSProperties } from 'react'
 
 const LEAF = 'M0 0 C7 -9 21 -9 28 0 C21 9 7 9 0 0Z'
+const LOBES = 6
 const FLOWER_ANCHORS = [
   { at: 0.19, scale: 1 },
   { at: 0.83, scale: -0.8 },
 ]
 const PETAL_ANGLES = [0, 72, 144, 216, 288]
+
+type Point = { x: number; y: number }
+
+function vineArc(start: Point, end: Point, startSlope: number, endSlope: number, index: number) {
+  const above = index % 2 === 0
+  const direction = above ? -1 : 1
+  const run = (end.x - start.x) / 3
+  const a = { x: start.x + run, y: start.y + run * startSlope + direction * (11 - index * 0.8) }
+  const b = { x: end.x - run, y: end.y - run * endSlope + direction * (10.2 - index * 0.8) }
+  const d = `M ${start.x} ${start.y} C ${a.x} ${a.y} ${b.x} ${b.y} ${end.x} ${end.y}`
+  const y = (start.y + 3 * a.y + 3 * b.y + end.y) / 8
+  const x = (start.x + end.x) / 2
+  const growth = `var(--fairy-vine-growth, 1) * ${LOBES}`
+  return { d, x, y, above, ink: `clamp(0, ${growth} - ${index}, 1)`, leaf: `clamp(0, (${growth} - ${index + 0.38}) * 2, 1)` }
+}
 
 /**
  * A string of warm fairy lights, draped across its box like a real one: a thin wire hanging in
@@ -16,6 +32,7 @@ const PETAL_ANGLES = [0, 72, 144, 216, 288]
  * `on` switches the string on as the page opens: `on` ms in, the bulbs light one after another
  * along the wire, `step` ms apart (opacity only). Left out, the lights are on from the start.
  * `leaves` twines greenery along the wire, in two greens: a garland.
+ * `vine` lets the homepage journey train a growing vine onto the wire from one side.
  * `hanging` lets some of the bulbs hang on short drops below the wire.
  * `flowers` adds two little bunches of wildflowers to the wire.
  */
@@ -26,6 +43,7 @@ export function FairyLights({
   on,
   step = 60,
   leaves,
+  vine,
   hanging = false,
   flowers = false,
   className = '',
@@ -36,6 +54,7 @@ export function FairyLights({
   on?: number
   step?: number
   leaves?: { light: string; deep: string }
+  vine?: 'left' | 'right'
   hanging?: boolean
   flowers?: boolean
   className?: string
@@ -54,10 +73,32 @@ export function FairyLights({
   const angle = (t: number) => (Math.atan2(2 * (1 - t) * (control.y - top) + 2 * t * (top - control.y), 2 * (1 - t) * control.x + 2 * t * (W - control.x)) * 180) / Math.PI
   const bulbs = Array.from({ length: count }, (_, i) => at((i + 0.5) / count))
   const drops = hanging ? [0, 4, 0, 11, 0, 7, 3] : [0]
+  const vineAt = (i: number) => vine === 'right' ? 0.84 - (0.38 * i / LOBES) : 0.12 + (0.44 * i / LOBES)
+  const vineStart = at(vineAt(0))
+  const arcs = vine ? Array.from({ length: LOBES }, (_, i) => {
+    const t0 = vineAt(i)
+    const t1 = vineAt(i + 1)
+    const slope = (t: number) => 2 * (control.y - top) * (1 - 2 * t) / W
+    return vineArc(at(t0), at(t1), slope(t0), slope(t1), i)
+  }) : []
   const greens = leaves ?? { light: 'var(--color-sage)', deep: 'var(--color-olive)' }
+  const leafAngle = (above: boolean) => {
+    const turn = above ? -42 : 35
+    return vine === 'right' ? 180 - turn : turn
+  }
+
+  // Alternate in front of and behind the wire. The bulbs sit above both sets of leaves.
+  const drawVine = (above: boolean) => arcs.filter((arc) => arc.above === above).map((arc) => (
+    <g key={arc.x}>
+      <path d={arc.d} pathLength="1" fill="none" stroke={above ? greens.deep : greens.light} strokeWidth="1.45" strokeLinecap="round" strokeDasharray="1 2" style={{ strokeDashoffset: `calc(1 - ${arc.ink})` }} />
+      <g transform={`translate(${arc.x} ${arc.y}) rotate(${leafAngle(above)})`}>
+        <path d={LEAF} fill={above ? greens.deep : greens.light} style={{ opacity: arc.leaf, scale: `calc(${arc.leaf} * ${above ? 0.55 : 0.46})` }} />
+      </g>
+    </g>
+  ))
 
   return (
-    <svg aria-hidden viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className={`pointer-events-none absolute overflow-visible ${className}`}>
+    <svg aria-hidden viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" data-journey-garland={vine ? `${vineStart.x / W} ${vineStart.y / H}` : undefined} className={`pointer-events-none absolute overflow-visible ${className}`}>
       <defs>
         <radialGradient id={`halo-${id}`}>
           <stop offset="0%" stopColor="#fff4d6" stopOpacity="0.95" />
@@ -73,9 +114,11 @@ export function FairyLights({
           </g>
         )}
       </defs>
+      {drawVine(false)}
       <path d={`M0 ${top} Q${control.x} ${control.y} ${W} ${top}`} fill="none" stroke={wire} strokeWidth="0.8" vectorEffect="non-scaling-stroke" />
+      {drawVine(true)}
       {/* Between every two bulbs a pair of leaves, one either side, growing along the wire like a vine. */}
-      {leaves &&
+      {leaves && !vine &&
         Array.from({ length: (count - 1) * 2 }, (_, k) => {
           const i = k >> 1
           const above = k % 2 === 0

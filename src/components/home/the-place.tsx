@@ -27,9 +27,8 @@ export function ThePlace() {
 
       <figure className="relative isolate mt-10 overflow-hidden rounded-tl-[50%_37.5%] rounded-tr-[50%_37.5%] rounded-b-[2rem]">
         <div aria-hidden className="aspect-[4/5] w-full bg-[radial-gradient(120%_85%_at_30%_18%,#fff4d6_0%,#ffcf7f_14%,#a9cdee_42%,#0072bb_80%,#0b4f86_100%)]" />
-        <FairyLights className="top-[13%] -left-2 h-[4.5rem] w-[calc(100%+1rem)]" sag={0.5} count={11} wire="rgb(251 248 241 / 0.5)" />
+        <FairyLights vine="right" className="top-[13%] -left-2 h-[4.5rem] w-[calc(100%+1rem)]" sag={0.5} count={11} wire="rgb(251 248 241 / 0.5)" />
         <Sprig className="-bottom-3 -left-5 h-36 w-32 opacity-90" {...GREENS_ON_BLUE} />
-        <Sprig flip className="-right-5 bottom-16 h-28 w-24 opacity-80" {...GREENS_ON_BLUE} />
         <figcaption className="absolute inset-x-4 bottom-4">
           <GlassCard blur={6} className="rounded-[1.5rem] px-5 py-4 text-center">
             <p className="font-serif text-[1.75rem] leading-tight text-french">{venue?.name}</p>

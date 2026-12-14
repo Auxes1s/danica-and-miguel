@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { Closing } from '@/components/home/closing'
 import { DressCode } from '@/components/home/dress-code'
 import { Hero } from '@/components/home/hero'
+import { JourneyLine } from '@/components/home/journey-line'
 import { OurStory } from '@/components/home/our-story'
 import { PhotoStrip } from '@/components/home/photo-strip'
 import { SaveTheDate } from '@/components/home/save-the-date'
@@ -45,7 +46,8 @@ function Home() {
     <main className="overflow-x-clip">
       <Hero />
       {/* The ivory sheet slides up over the hero's lower edge. */}
-      <div className="relative -mt-10 rounded-t-[2.5rem] bg-ivory">
+      <div className="relative isolate -mt-10 rounded-t-[2.5rem] bg-ivory">
+        <JourneyLine />
         <SaveTheDate />
         <OurStory />
         <WordCloud />
