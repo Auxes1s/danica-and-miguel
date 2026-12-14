@@ -1,7 +1,7 @@
 import { ArrowLeft02Icon, ArrowRight02Icon, Cancel01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { flushSync } from 'react-dom'
 
 import { GlassButton, GlassSlideToConfirm, GlassTabs } from '@/components/liquid-glass'
@@ -80,12 +80,18 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
   const [draft, setDraft] = useState(() => draftFrom(lookup))
   const [index, setIndex] = useState(0)
   const [problem, setProblem] = useState('')
+  // Each step's question takes the focus as it comes (and when the form opens), so a screen
+  // reader reads it and the keyboard goes on from it, not from the buttons at the foot.
+  const heading = useRef<HTMLHeadingElement>(null)
 
   const anyone = party.guests.some((g) => draft.guests[g.id]?.attending === 'yes')
   const steps: Step[] = anyone ? ['attending', 'dinner', 'extras', 'review'] : ['attending', 'extras', 'review']
   const at = Math.min(index, steps.length - 1)
   const step = steps[at]
   const reply = replyFrom(party, draft)
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+  }, [step])
 
   // Any change answers the message about what was missing (or about a send that failed).
   const set = (patch: Partial<Draft>) => {
@@ -148,7 +154,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
       <section key={step} className="enter flex-1 px-5 pt-7 pb-10">
         {step === 'attending' && (
           <>
-            <StepTitle title="Will you join us?" lead={`${formatLongDate(wedding.startsAt)} · ${wedding.city}`} />
+            <StepTitle ref={heading} title="Will you join us?" lead={`${formatLongDate(wedding.startsAt)} · ${wedding.city}`} />
             <ul className="mt-6 flex flex-col gap-3">
               {party.guests.map((g) => (
                 <li key={g.id} className="flex items-center justify-between gap-3 rounded-[1.75rem] bg-linen/85 py-3 pr-3 pl-5">
@@ -173,7 +179,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
 
         {step === 'dinner' && (
           <>
-            <StepTitle title="Dinner" lead={wedding.rsvp.meals ? 'A meal for each guest, and anything we should know.' : 'Anything we should know about what you eat?'} />
+            <StepTitle ref={heading} title="Dinner" lead={wedding.rsvp.meals ? 'A meal for each guest, and anything we should know.' : 'Anything we should know about what you eat?'} />
             <div className="mt-6 flex flex-col gap-3">
               {party.guests
                 .filter((g) => draft.guests[g.id]?.attending === 'yes')
@@ -225,7 +231,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
 
         {step === 'extras' && (
           <>
-            <StepTitle title={anyone ? 'A few last things' : 'Anything to tell us?'} lead="All optional." />
+            <StepTitle ref={heading} title={anyone ? 'A few last things' : 'Anything to tell us?'} lead="All optional." />
             <div className="mt-6 flex flex-col gap-6">
               {anyone && (
                 <Field name="song" className="flex flex-col gap-2">
@@ -257,7 +263,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
 
         {step === 'review' && (
           <>
-            <StepTitle title="Ready to send?" lead={`Check your reply, then slide to send it. You can change it until ${formatShortDate(wedding.rsvp.deadline)}.`} />
+            <StepTitle ref={heading} title="Ready to send?" lead={`Check your reply, then slide to send it. You can change it until ${formatShortDate(wedding.rsvp.deadline)}.`} />
             <div className="mt-6">
               <ReplySummary party={party} reply={reply} />
             </div>
@@ -297,10 +303,12 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
   )
 }
 
-function StepTitle({ title, lead }: { title: string; lead?: string }) {
+function StepTitle({ title, lead, ref }: { title: string; lead?: string; ref?: Ref<HTMLHeadingElement> }) {
   return (
     <>
-      <h1 className="font-serif text-title text-ink">{title}</h1>
+      <h1 ref={ref} tabIndex={-1} className="font-serif text-title text-ink outline-none">
+        {title}
+      </h1>
       {lead && <p className="mt-2 text-ink-soft">{lead}</p>}
     </>
   )

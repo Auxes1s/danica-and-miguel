@@ -86,6 +86,7 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
       <main className="relative isolate min-h-dvh overflow-hidden">
         <RsvpScene />
         <PageHeader
+          focusTitle
           eyebrow={view.fresh ? 'Reply sent' : 'Your reply'}
           title={
             anyone ? (
