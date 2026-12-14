@@ -1,3 +1,7 @@
+import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
+
+import { Glow } from '@/components/site/glow'
 import { wedding } from '@/content/wedding'
 
 import { Heading } from './heading'
@@ -13,61 +17,222 @@ const STANDINS = [
   'radial-gradient(95% 75% at 45% 32%, #fff6df 0%, #ffcf7f 34%, #c9a87c 74%, #8a6d4a 100%)',
   'linear-gradient(200deg, #a9cdee 0%, #0072bb 55%, #0b4f86 100%)',
 ]
-/** Each frame hangs a little askew from its peg. */
+// Slight differences in resting angle and stiffness keep the frames from swinging in unison.
 const TILT = [-3, 2.4, -1.8, 3, -2.2]
+const STIFFNESS = [92, 106, 86, 102, 96]
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
-// The strip in px: a frame's width, the gap between frames, the strip's side padding, and the
-// twine: hooked at `HOOK` between the frames, sagging to `LOW` where each frame is pegged.
-const FRAME = 200
-const GAP = 20
-const PAD = 24
-const HOOK = 6
-const LOW = 30
+const photos = wedding.photos
+const lastPhoto = Math.max(0, photos.length - 1)
+// Each horizontal SVG unit is 1% of the carousel's width. The first and last snap
+// points sit half a viewport in from their respective ends.
+const STEP = 62
+const TRACK_WIDTH = 100 + lastPhoto * STEP
+const ANCHOR_INSET = 7
+const ANCHOR_Y = 14
+const SAG = 34
+const TWINE = `M ${ANCHOR_INSET} ${ANCHOR_Y} Q ${TRACK_WIDTH / 2} ${ANCHOR_Y + 2 * SAG} ${TRACK_WIDTH - ANCHOR_INSET} ${ANCHOR_Y}`
 
-/**
- * Engagement photos, pegged along a length of twine on a band of linen: swipe along the line.
- * No glass here, so the frames may hang askew (the glass can't see a rotation).
- */
+function pegY(index: number) {
+  const x = 50 + index * STEP
+  const offset = (x - TRACK_WIDTH / 2) / (TRACK_WIDTH / 2 - ANCHOR_INSET)
+  return ANCHOR_Y + SAG * (1 - offset ** 2)
+}
+
+/** Photo prints pegged along a length of twine. */
 export function PhotoStrip() {
-  const n = wedding.photos.length
-  const width = 2 * PAD + n * FRAME + (n - 1) * GAP
-  const center = (k: number) => PAD + k * (FRAME + GAP) + FRAME / 2
-  const hook = (k: number) => (k === 0 ? 0 : k === n ? width : PAD + k * (FRAME + GAP) - GAP / 2)
-  const twine = `M0 ${HOOK} ` + wedding.photos.map((_, k) => `Q${center(k)} ${2 * LOW - HOOK} ${hook(k + 1)} ${HOOK}`).join(' ')
+  const scroller = useRef<HTMLDivElement>(null)
+  const jumpFrame = useRef(0)
+  const [activePhoto, setActivePhoto] = useState(0)
+
+  useEffect(() => {
+    const el = scroller.current
+    if (!el || lastPhoto === 0) return
+
+    const reducedMotion = window.matchMedia(REDUCED_MOTION)
+    const frames = Array.from(el.querySelectorAll<HTMLElement>('.photo-strip-frame'), (element, i) => ({
+      element,
+      stiffness: STIFFNESS[i % STIFFNESS.length],
+      angle: 0,
+      velocity: 0,
+    }))
+
+    let range = el.scrollWidth - el.clientWidth
+    const scrollOffset = () => Math.min(range, Math.max(0, el.scrollLeft))
+    let lastOffset = scrollOffset()
+    let lastTime = 0
+    let scrollSpeed = 0
+    let frameId = 0
+
+    const stopSway = () => {
+      cancelAnimationFrame(frameId)
+      frameId = 0
+      lastTime = 0
+      lastOffset = scrollOffset()
+      scrollSpeed = 0
+      for (const frame of frames) {
+        frame.angle = 0
+        frame.velocity = 0
+        frame.element.style.removeProperty('--photo-sway')
+      }
+    }
+
+    const sway = (time: number) => {
+      const elapsed = lastTime ? (time - lastTime) / 1000 : 1 / 60
+      const dt = Math.min(elapsed, 1 / 30)
+      lastTime = time
+
+      const offset = scrollOffset()
+      const pixelsPerSecond = (offset - lastOffset) / elapsed
+      lastOffset = offset
+      // Soften quick flings and uneven scroll updates before using them to tug on the pegs.
+      const speed = 840 * Math.tanh(pixelsPerSecond / 500)
+      const speedChange = (speed - scrollSpeed) * (1 - Math.exp(-22 * dt))
+      scrollSpeed += speedChange
+      const lean = -scrollSpeed * 0.014
+      const kick = -speedChange * 0.065
+
+      let moving = Math.abs(scrollSpeed) > 2
+      for (const frame of frames) {
+        // Damping lets the frame swing past its resting angle and settle.
+        const pull = (lean - frame.angle) * frame.stiffness
+        frame.velocity += kick + (pull - 5.7 * frame.velocity) * dt
+        frame.angle += frame.velocity * dt
+        frame.element.style.setProperty('--photo-sway', `${frame.angle.toFixed(3)}deg`)
+        moving ||= Math.abs(frame.angle) > 0.1 || Math.abs(frame.velocity) > 0.6
+      }
+
+      if (moving) frameId = requestAnimationFrame(sway)
+      else stopSway()
+    }
+
+    const syncActive = () => {
+      setActivePhoto(range > 0 ? Math.round(scrollOffset() / range * lastPhoto) : 0)
+    }
+    const onScroll = () => {
+      syncActive()
+      if (!reducedMotion.matches && !frameId) frameId = requestAnimationFrame(sway)
+    }
+
+    syncActive()
+    const resize = new ResizeObserver(() => {
+      range = el.scrollWidth - el.clientWidth
+      stopSway()
+      syncActive()
+    })
+    resize.observe(el)
+    el.addEventListener('scroll', onScroll, { passive: true })
+    reducedMotion.addEventListener('change', stopSway)
+    return () => {
+      resize.disconnect()
+      el.removeEventListener('scroll', onScroll)
+      reducedMotion.removeEventListener('change', stopSway)
+      cancelAnimationFrame(jumpFrame.current)
+      stopSway()
+    }
+  }, [])
+
+  function goToPhoto(index: number) {
+    const el = scroller.current
+    if (!el || lastPhoto === 0) return
+
+    cancelAnimationFrame(jumpFrame.current)
+    const left = (el.scrollWidth - el.clientWidth) * (index / lastPhoto)
+    if (!window.matchMedia(REDUCED_MOTION).matches) {
+      el.scrollTo({ left, behavior: 'smooth' })
+      return
+    }
+
+    el.scrollTo({ left, behavior: 'instant' })
+    // A cancelled smooth scroll can apply one last offset on the following frame.
+    jumpFrame.current = requestAnimationFrame(() => {
+      if (Math.abs(el.scrollLeft - left) > 1) el.scrollTo({ left, behavior: 'instant' })
+    })
+  }
+
+  if (!photos.length) return null
+
   return (
-    <section aria-labelledby="photos" className="linen-weave mt-20 pt-14 pb-6">
+    <section aria-labelledby="photos" className="mt-20">
       <div className="px-6">
         <Heading id="photos" eyebrow="Engagement photos">
           A few <em className="text-ink">favourites</em>
         </Heading>
       </div>
       <div
-        role="region"
-        aria-label="Engagement photos"
-        tabIndex={0}
-        className="reveal mt-6 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="photo-strip reveal relative isolate mx-4 mt-8 overflow-clip rounded-t-[50%_3.75rem] rounded-b-[2rem] bg-linear-to-b from-mist/75 via-ivory to-linen pt-7 pb-3 ring-1 ring-gold/30 ring-inset"
+        style={{ '--photo-step': `${STEP}cqw` } as CSSProperties}
       >
-        <div className="relative w-max">
-          <svg aria-hidden width={width} height={LOW * 2} viewBox={`0 0 ${width} ${LOW * 2}`} className="pointer-events-none absolute top-0 left-0">
-            {/* Twine: a brown cord, its twist picked out in a paler dash. */}
-            <path d={twine} fill="none" stroke="#a8875e" strokeWidth="1.8" />
-            <path d={twine} fill="none" stroke="#dcc6a0" strokeWidth="1.8" strokeDasharray="2.5 3.5" />
-          </svg>
-          <ul className="flex gap-5 px-6 pb-12" style={{ paddingTop: LOW }}>
-            {wedding.photos.map((photo, i) => (
-              <li key={photo.id} className="relative shrink-0 snap-center" style={{ width: FRAME, rotate: `${TILT[i % TILT.length]}deg`, transformOrigin: '50% 0' }}>
-                {/* A wooden peg on the twine. */}
-                <span aria-hidden className="absolute -top-3.5 left-1/2 z-10 h-8 w-3 -translate-x-1/2 rounded-[3px] bg-linear-to-r from-[#d9bb8f] to-[#b8956a] shadow-[0_1px_2px_rgb(60_40_20/0.3)]">
-                  <span className="absolute inset-y-1 left-1/2 w-px -translate-x-1/2 bg-[#8a6d4a]/50" />
-                </span>
-                <figure className="bg-[#fffdf8] p-2.5 pb-3.5 shadow-[0_14px_26px_-16px_rgb(22_50_79/0.5),0_2px_5px_rgb(22_50_79/0.08)]">
-                  <div aria-hidden className="aspect-[4/5]" style={{ background: STANDINS[i % STANDINS.length] }} />
-                  <figcaption className="mt-3 text-center font-serif text-xl leading-none text-ink-soft italic">{photo.caption}</figcaption>
-                </figure>
-              </li>
+        <Glow light="warm" strength={0.34} className="-top-20 -left-20 -z-10 size-72" />
+        <Glow light="sage" strength={0.32} className="-right-16 -bottom-18 -z-10 size-64" />
+        <div
+          ref={scroller}
+          id="engagement-photo-strip"
+          role="region"
+          aria-label="Engagement photos"
+          tabIndex={lastPhoto > 0 ? 0 : undefined}
+          className="photo-strip-scroller snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] focus-visible:-outline-offset-2 motion-safe:scroll-smooth [&::-webkit-scrollbar]:hidden"
+        >
+          <div className="relative w-max overflow-clip">
+            <svg
+              aria-hidden
+              width="100%"
+              height={ANCHOR_Y + SAG}
+              viewBox={`0 0 ${TRACK_WIDTH} ${ANCHOR_Y + SAG}`}
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute top-0 left-0 overflow-visible"
+            >
+              <path d={TWINE} fill="none" stroke="var(--color-gold)" strokeWidth="1.8" vectorEffect="non-scaling-stroke" />
+              <path d={TWINE} fill="none" stroke="var(--color-champagne)" strokeWidth="1.8" strokeOpacity="0.7" strokeDasharray="2.5 3.5" vectorEffect="non-scaling-stroke" />
+            </svg>
+            {[ANCHOR_INSET, TRACK_WIDTH - ANCHOR_INSET].map(x => (
+              <span
+                key={x}
+                aria-hidden
+                className="pointer-events-none absolute grid size-3 -translate-1/2 place-items-center rounded-full border border-gold bg-champagne shadow-[0_1px_2px_rgb(60_40_20/0.3)]"
+                style={{ left: `${x}cqw`, top: ANCHOR_Y }}
+              >
+                <span className="size-1 rounded-full bg-[#8a6d4a]" />
+              </span>
             ))}
-          </ul>
+            <ul role="list" className="photo-strip-frames flex items-start pb-8">
+              {photos.map((photo, i) => (
+                <li
+                  key={photo.id}
+                  className="photo-strip-slide shrink-0 snap-center"
+                  style={{ paddingTop: pegY(i) }}
+                >
+                  <div className="photo-strip-frame relative pt-3" style={{ '--photo-tilt': `${TILT[i % TILT.length]}deg` } as CSSProperties}>
+                    <span aria-hidden className="absolute -top-3 left-1/2 z-10 h-8 w-3 -translate-x-1/2 rounded-[3px] bg-linear-to-r from-[#d9bb8f] to-[#b8956a] shadow-[0_1px_2px_rgb(60_40_20/0.3)]">
+                      <span className="absolute inset-y-1 left-1/2 w-px -translate-x-1/2 bg-[#8a6d4a]/50" />
+                    </span>
+                    <figure className="rounded-xs bg-[#fffdf8] p-2.5 pb-3.5 shadow-[0_14px_26px_-16px_rgb(22_50_79/0.5),0_2px_5px_rgb(22_50_79/0.08)]">
+                      <div aria-hidden className="aspect-[4/5]" style={{ background: STANDINS[i % STANDINS.length] }} />
+                      <figcaption className="mt-3 text-center font-serif text-xl leading-none text-ink-soft italic">{photo.caption}</figcaption>
+                    </figure>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
+        {lastPhoto > 0 && (
+          <div role="group" aria-label="Choose a photo" className="flex justify-center">
+            {photos.map((photo, i) => (
+              <button
+                key={photo.id}
+                type="button"
+                aria-label={`Show photo ${i + 1} of ${photos.length}`}
+                aria-controls="engagement-photo-strip"
+                aria-current={i === activePhoto ? 'true' : undefined}
+                onClick={() => goToPhoto(i)}
+                className="group grid size-11 cursor-pointer place-items-center rounded-full"
+              >
+                <span aria-hidden className="size-1.5 rounded-full bg-olive/80 group-aria-current:scale-x-[2.5] group-aria-current:bg-french-deep motion-safe:transition-transform" />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   )

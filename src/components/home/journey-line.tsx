@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { GREENS_ON_BLUE } from '@/lib/palette'
 
@@ -7,6 +7,7 @@ type Box = { top: number; bottom: number; left: number; right: number }
 type Garland = Point & { element: SVGSVGElement }
 type Bloom = Point & { flip: boolean; size?: number; turn?: number; bud?: boolean; tendril?: boolean; pale?: boolean }
 type Span = [top: number, bottom: number]
+type Slice = { top: number; bottom: number; foreground: boolean }
 type Stop = [y: number, color: string, opacity: number]
 type Layout = {
   width: number
@@ -26,7 +27,9 @@ type Layout = {
 const LEAF = 'M0 0C4-8 15-10 25-3C18 4 8 5 0 0Z'
 const SPARK = 'M0-11Q1-1 9 0Q1 1 0 11Q-1 1-9 0Q-1-1 0-11Z'
 const GARLAND_GROWTH = 76
-const FOLLOW_MS = 75
+const SCROLL_DELAY = 120
+const MAX_SLICE = 700
+const BLOOM_PAD = 44
 const clamp = (value: number) => Math.max(0, Math.min(1, value))
 
 function unit(from: Point, to: Point) {
@@ -210,30 +213,41 @@ function drawJourney({ width, height, calendar, story, chapters, words, photos, 
     return gap
   })
 
-  return { ...smoothPath(points, width), height, garlands, start, end, blooms, ink, light, front, back }
+  // Keep every SVG slice under MAX_SLICE px so 3x-DPR phones never hit texture height limits.
+  const slices: Slice[] = []
+  const pushSpan = (rawTop: number, rawBottom: number, foreground: boolean) => {
+    const top = Math.max(0, Math.round(rawTop))
+    const bottom = Math.min(Math.ceil(height), Math.round(rawBottom))
+    for (let y = top; y < bottom; y += MAX_SLICE) {
+      slices.push({ top: y, bottom: Math.min(bottom, y + MAX_SLICE), foreground })
+    }
+  }
+  for (const [top, bottom] of back) pushSpan(top, bottom, false)
+  for (const [top, bottom] of front) pushSpan(top, bottom, true)
+  slices.sort((a, b) => a.top - b.top)
+
+  return { ...smoothPath(points, width), width, height, garlands, start, end, blooms, ink, light, front, slices }
 }
 
 function VineBloom({ x, y, flip, size = 0.66, turn = 0, bud, tendril, pale }: Bloom) {
   const scale = bud ? 1 : size
   const green = pale ? GREENS_ON_BLUE.deep : 'var(--color-olive)'
   const sage = pale ? GREENS_ON_BLUE.light : 'var(--color-sage)'
-  const growth = 'var(--journey-bloom, 0)'
-  const leafGrowth = tendril ? `clamp(0, ${growth} * 2.2 - 0.9, 1)` : growth
   return (
     <g data-journey-bloom={y} transform={`translate(${x} ${y}) rotate(${turn})`}>
       <g transform={`scale(${flip ? -scale : scale} ${scale})`} stroke={green} strokeWidth="0.9">
         {tendril ? (
           <>
-            <path d="M0 0C9-3 18-10 27-22C32-29 43-33 46-26C48-21 42-18 39-22" pathLength="1" fill="none" strokeLinecap="round" strokeDasharray="1 2" style={{ strokeDashoffset: `calc(1 - ${growth})` }} />
+            <path d="M0 0C9-3 18-10 27-22C32-29 43-33 46-26C48-21 42-18 39-22" pathLength="1" fill="none" strokeLinecap="round" strokeDasharray="1 2" className="journey-tendril" />
             <g transform="translate(14 -9) rotate(5) scale(.87)">
-              <path d={LEAF} fill={sage} fillOpacity="0.52" style={{ scale: leafGrowth }} />
+              <path d={LEAF} fill={sage} fillOpacity="0.52" className="journey-tendril-leaf" />
             </g>
             <g transform="translate(25 -20) rotate(-106) scale(.66)">
-              <path d={LEAF} fill={sage} fillOpacity="0.62" style={{ scale: leafGrowth }} />
+              <path d={LEAF} fill={sage} fillOpacity="0.62" className="journey-tendril-leaf" />
             </g>
           </>
         ) : (
-          <g style={{ scale: growth }}>
+          <g className="journey-leaf">
             <path d={LEAF} transform="rotate(-36)" fill={sage} fillOpacity="0.52" />
             <path d="M0 0Q9-2 20-2.5" transform="rotate(-36)" fill="none" opacity="0.59" />
             {bud && <path d={LEAF} transform="rotate(-146) scale(.83)" fill={sage} fillOpacity="0.46" />}
@@ -247,64 +261,80 @@ function VineBloom({ x, y, flip, size = 0.66, turn = 0, bud, tendril, pale }: Bl
 
 type Drawing = ReturnType<typeof drawJourney>
 
-function JourneyLayer({ id, drawing, foreground = false, sceneRef }: {
+function JourneySlice({ id, drawing, slice, isFirst, isLast }: {
   id: string
-  drawing?: Drawing
-  foreground?: boolean
-  sceneRef: Ref<SVGSVGElement>
+  drawing: Drawing
+  slice: Slice
+  isFirst: boolean
+  isLast: boolean
 }) {
+  const height = slice.bottom - slice.top
+  const sliceBlooms = drawing.blooms.filter(({ y }) => y >= slice.top && y < slice.bottom)
+  const hasStart = isFirst && drawing.start.y >= slice.top && drawing.start.y < slice.bottom
+  const hasEnd = isLast && drawing.end.y >= slice.top && drawing.end.y <= slice.bottom
   return (
-    <svg ref={sceneRef} aria-hidden focusable="false" data-glass-skip data-journey-layer={foreground ? 'front' : 'back'} className={`pointer-events-none absolute inset-0 h-full w-full ${foreground ? 'z-1' : '-z-10'}`}>
-      {drawing && (
-        <>
-          <defs>
-            <path id={`${id}-stem`} data-journey-path d={drawing.path} />
-            <clipPath id={`${id}-depth`}>
-              {(foreground ? drawing.front : drawing.back).map(([top, bottom]) => (
-                <rect key={top} data-journey-span={bottom - top} width="100%" y={top} height="0" />
+    <div
+      aria-hidden
+      data-glass-skip
+      data-journey-slice
+      data-slice-top={slice.top}
+      data-slice-bottom={slice.bottom}
+      className={`journey-slice pointer-events-none absolute inset-x-0 ${slice.foreground ? 'z-1' : '-z-10'}`}
+      style={{
+        top: slice.top,
+        height,
+        clipPath: `inset(-${BLOOM_PAD}px 0 ${height + BLOOM_PAD}px 0)`,
+      }}
+    >
+      <svg
+        width={drawing.width}
+        height={height}
+        viewBox={`0 ${slice.top} ${drawing.width} ${height}`}
+        focusable="false"
+        className="block overflow-visible"
+      >
+        <defs>
+          <path id={`${id}-stem`} d={drawing.path} />
+          <clipPath id={`${id}-band`}>
+            <rect x="0" y={slice.top} width={drawing.width} height={height} />
+          </clipPath>
+          {([['ink', drawing.ink], ['light', drawing.light]] as const).map(([name, stops]) => (
+            <linearGradient key={name} id={`${id}-${name}`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={drawing.start.y} y2={drawing.end.y}>
+              {stops.map(([y, color, opacity]) => (
+                <stop key={y} offset={clamp((y - drawing.start.y) / (drawing.end.y - drawing.start.y))} stopColor={`var(--color-${color})`} stopOpacity={opacity} />
               ))}
-            </clipPath>
-            {([['ink', drawing.ink], ['light', drawing.light]] as const).map(([name, stops]) => (
-              <linearGradient key={name} id={`${id}-${name}`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={drawing.start.y} y2={drawing.end.y}>
-                {stops.map(([y, color, opacity]) => (
-                  <stop key={y} offset={clamp((y - drawing.start.y) / (drawing.end.y - drawing.start.y))} stopColor={`var(--color-${color})`} stopOpacity={opacity} />
-                ))}
-              </linearGradient>
-            ))}
+            </linearGradient>
+          ))}
+          {hasEnd && (
             <radialGradient id={`${id}-halo`}>
               <stop stopColor="var(--color-glow)" stopOpacity="0.9" />
               <stop offset="0.42" stopColor="var(--color-champagne)" stopOpacity="0.54" />
               <stop offset="1" stopColor="var(--color-champagne)" stopOpacity="0" />
             </radialGradient>
-          </defs>
+          )}
+        </defs>
 
-          <g clipPath={`url(#${id}-depth)`} fill="none" strokeLinecap="round">
-            <use href={`#${id}-stem`} stroke={`url(#${id}-light)`} strokeWidth="13" opacity="0.19" />
-            <use href={`#${id}-stem`} stroke={`url(#${id}-light)`} strokeWidth="5" opacity="0.46" />
-            <use href={`#${id}-stem`} stroke={`url(#${id}-ink)`} strokeWidth="1.55" />
-          </g>
-          <g data-journey-tip opacity="0">
-            <circle r="9" fill={`url(#${id}-halo)`} />
-            <circle r="1.8" fill="var(--color-gold)" />
-            <circle r="0.8" fill="var(--color-ivory)" />
-          </g>
+        <g clipPath={`url(#${id}-band)`} fill="none" strokeLinecap="round">
+          <use href={`#${id}-stem`} stroke={`url(#${id}-light)`} strokeWidth="13" opacity="0.19" />
+          <use href={`#${id}-stem`} stroke={`url(#${id}-light)`} strokeWidth="5" opacity="0.46" />
+          <use href={`#${id}-stem`} stroke={`url(#${id}-ink)`} strokeWidth="1.55" />
+        </g>
 
-          <g className="[&>[data-journey-bloom]]:opacity-[var(--journey-bloom,0)]">
-            {!foreground && <circle data-journey-bloom={drawing.start.y} cx={drawing.start.x} cy={drawing.start.y} r="2" fill="var(--color-gold)" />}
-            {drawing.blooms.filter(({ y }) => foreground === drawing.front.some(([top, bottom]) => y >= top && y < bottom)).map((bloom) => (
-              <VineBloom key={bloom.y} {...bloom} />
-            ))}
-            {foreground && (
-              <g data-journey-bloom={drawing.end.y - 26} transform={`translate(${drawing.end.x} ${drawing.end.y})`}>
-                <circle r="17" fill={`url(#${id}-halo)`} />
-                <path d={SPARK} transform="scale(.68)" fill="var(--color-champagne)" />
-                <circle r="1.45" fill="var(--color-ivory)" />
-              </g>
-            )}
-          </g>
-        </>
-      )}
-    </svg>
+        <g>
+          {hasStart && <circle data-journey-bloom={drawing.start.y} cx={drawing.start.x} cy={drawing.start.y} r="2" fill="var(--color-gold)" />}
+          {sliceBlooms.map((bloom) => (
+            <VineBloom key={bloom.y} {...bloom} />
+          ))}
+          {hasEnd && (
+            <g data-journey-bloom={drawing.end.y - 26} transform={`translate(${drawing.end.x} ${drawing.end.y})`}>
+              <circle r="17" fill={`url(#${id}-halo)`} />
+              <path d={SPARK} transform="scale(.68)" fill="var(--color-champagne)" />
+              <circle r="1.45" fill="var(--color-ivory)" />
+            </g>
+          )}
+        </g>
+      </svg>
+    </div>
   )
 }
 
@@ -328,12 +358,12 @@ function stemX(samples: Point[], y: number) {
 
 export function JourneyLine() {
   const id = useId()
-  const back = useRef<SVGSVGElement>(null)
-  const front = useRef<SVGSVGElement>(null)
+  const anchor = useRef<HTMLDivElement>(null)
+  const tipRef = useRef<HTMLDivElement>(null)
   const [drawing, setDrawing] = useState<Drawing>()
 
   useLayoutEffect(() => {
-    const sheet = back.current?.parentElement
+    const sheet = anchor.current?.parentElement
     if (!sheet) return
 
     const section = (id: string) => sheet.querySelector<HTMLElement>(`section[aria-labelledby="${id}"]`)
@@ -385,157 +415,151 @@ export function JourneyLine() {
   }, [])
 
   useLayoutEffect(() => {
-    const background = back.current
-    const foreground = front.current
-    if (!drawing || !background || !foreground) return
+    const sheet = anchor.current?.parentElement
+    const tip = tipRef.current
+    if (!drawing || !sheet) return
 
-    const layers = [background, foreground]
-    const backTip = background.querySelector<SVGGElement>('[data-journey-tip]')
-    const frontTip = foreground.querySelector<SVGGElement>('[data-journey-tip]')
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const spans = layers.flatMap((layer) => Array.from(layer.querySelectorAll<SVGRectElement>('[data-journey-span]'), (rect) => ({
-      rect,
-      top: Number(rect.getAttribute('y')),
-      max: Number(rect.dataset.journeySpan),
-      current: -1,
-    })))
-    const blooms = layers.flatMap((layer) => Array.from(layer.querySelectorAll<SVGElement>('[data-journey-bloom]'), (element) => ({
+    const slices = Array.from(sheet.querySelectorAll<HTMLDivElement>('[data-journey-slice]'), (element) => ({
+      element,
+      top: Number(element.dataset.sliceTop),
+      bottom: Number(element.dataset.sliceBottom),
+      clip: '',
+    }))
+    const blooms = Array.from(sheet.querySelectorAll<SVGElement>('[data-journey-bloom]'), (element) => ({
       element,
       y: Number(element.dataset.journeyBloom),
-      current: -1,
-    })))
+      grown: false,
+    }))
     const garlands = drawing.garlands.map((garland) => ({
       element: garland.element,
       y: garland.y,
-      current: -1,
+      grown: false,
     }))
 
     let sheetTop = 0
     let first = 0
     let finish = 0
     let range = 1
-    let currentY = Number.NaN
-    let targetY = Number.NaN
-    let lastTime = 0
-    let frame = 0
-    let backTipOpacity = -1
-    let frontTipOpacity = -1
-
-    const readTargetY = () => first + (finish - first) * clamp(window.scrollY / range) - sheetTop
+    let lastUpdate = 0
+    let timer = 0
+    let tipVisible = false
+    let tipLayer = ''
 
     const measureMetrics = () => {
       const { scrollY, innerHeight } = window
-      sheetTop = background.getBoundingClientRect().top + scrollY
+      sheetTop = sheet.getBoundingClientRect().top + scrollY
       first = innerHeight * 0.78
       finish = sheetTop + drawing.end.y + GARLAND_GROWTH
       // Finish while the final light is in view, including on short screens and at large text sizes.
       const maxScroll = document.documentElement.scrollHeight - innerHeight
       range = Math.max(1, Math.min(maxScroll, finish - innerHeight * 0.38))
-      targetY = readTargetY()
     }
 
-    const setTipOpacity = (tip: SVGGElement | null, value: number, previous: number) => {
-      if (!tip || value === previous) return previous
-      tip.style.opacity = String(value)
-      return value
+    const setGrown = (element: Element, grown: boolean) => {
+      if (grown) element.setAttribute('data-grown', '')
+      else element.removeAttribute('data-grown')
     }
 
-    const growGarlands = (y: number) => {
-      for (const garland of garlands) {
-        const next = Math.round(clamp((y - garland.y) / GARLAND_GROWTH) * 500) / 500
-        if (next !== garland.current) {
-          garland.current = next
-          garland.element.style.setProperty('--fairy-vine-growth', String(next))
+    const update = () => {
+      timer = 0
+      lastUpdate = performance.now()
+      const y = first + (finish - first) * clamp(window.scrollY / range) - sheetTop
+
+      for (const slice of slices) {
+        const height = slice.bottom - slice.top
+        const bottomInset = y <= slice.top
+          ? height + BLOOM_PAD
+          : y >= slice.bottom
+            ? -BLOOM_PAD
+            : Math.round(slice.bottom - y)
+        const nextClip = `inset(-${BLOOM_PAD}px 0 ${bottomInset}px 0)`
+        if (nextClip !== slice.clip) {
+          slice.clip = nextClip
+          slice.element.style.clipPath = nextClip
         }
       }
-    }
 
-    const renderAt = (y: number) => {
-      for (const span of spans) {
-        const next = Math.round(Math.max(0, Math.min(span.max, y - span.top)) * 100) / 100
-        if (next !== span.current) {
-          span.current = next
-          span.rect.setAttribute('height', String(next))
+      if (tip) {
+        const tipY = Math.max(drawing.start.y, Math.min(drawing.end.y, y))
+        const visible = y > drawing.start.y + 8 && y < drawing.end.y - 12
+        if (visible) {
+          const x = Math.round(stemX(drawing.samples, tipY) * 10) / 10
+          tip.style.transform = `translate3d(${x}px, ${Math.round(tipY * 10) / 10}px, 0)`
+          const layer = drawing.front.some(([top, bottom]) => tipY >= top && tipY < bottom) ? '1' : '-10'
+          if (layer !== tipLayer) {
+            tipLayer = layer
+            tip.style.zIndex = layer
+          }
+        }
+        if (visible !== tipVisible) {
+          tipVisible = visible
+          tip.style.opacity = visible ? '1' : '0'
         }
       }
-
-      const tipY = Math.max(drawing.start.y, Math.min(drawing.end.y, y))
-      const tipOpacity = Math.round(clamp((y - drawing.start.y) / 16) * clamp((drawing.end.y - y) / 22) * 500) / 500
-      const inFront = drawing.front.some(([top, bottom]) => tipY >= top && tipY < bottom)
-      const activeTip = inFront ? frontTip : backTip
-      if (tipOpacity > 0 && activeTip) {
-        const x = Math.round(stemX(drawing.samples, tipY) * 100) / 100
-        activeTip.style.transform = `translate(${x}px, ${Math.round(tipY * 100) / 100}px)`
-      }
-      frontTipOpacity = setTipOpacity(frontTip, inFront ? tipOpacity : 0, frontTipOpacity)
-      backTipOpacity = setTipOpacity(backTip, inFront ? 0 : tipOpacity, backTipOpacity)
 
       for (const bloom of blooms) {
-        const next = Math.round(clamp((y - bloom.y) / 26) * 500) / 500
-        if (next !== bloom.current) {
-          bloom.current = next
-          bloom.element.style.setProperty('--journey-bloom', String(next))
+        const grown = bloom.grown ? y >= bloom.y - 16 : y >= bloom.y
+        if (grown !== bloom.grown) {
+          bloom.grown = grown
+          setGrown(bloom.element, grown)
         }
       }
-      growGarlands(y)
-    }
 
-    const tick = (now: number) => {
-      frame = 0
-      const dt = lastTime ? Math.min(48, Math.max(1, now - lastTime)) : 16
-      lastTime = now
-      const delta = targetY - currentY
-      if (Math.abs(delta) <= 0.25) {
-        currentY = targetY
-        lastTime = 0
-        renderAt(currentY)
-        return
+      for (const garland of garlands) {
+        const grown = garland.grown ? y >= garland.y - 16 : y >= garland.y
+        if (grown !== garland.grown) {
+          garland.grown = grown
+          setGrown(garland.element, grown)
+        }
       }
-      currentY += delta * (1 - Math.exp(-dt / FOLLOW_MS))
-      renderAt(currentY)
-      frame = requestAnimationFrame(tick)
     }
 
     const schedule = () => {
-      targetY = readTargetY()
-      if (!frame) {
-        lastTime = 0
-        frame = requestAnimationFrame(tick)
+      if (timer) return
+      const remaining = SCROLL_DELAY - (performance.now() - lastUpdate)
+      if (remaining <= 0) {
+        update()
+      } else {
+        timer = window.setTimeout(update, remaining)
       }
     }
 
     const onResize = () => {
       measureMetrics()
-      schedule()
+      update()
     }
 
     const stop = () => {
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', onResize)
-      cancelAnimationFrame(frame)
-      frame = 0
-      lastTime = 0
+      clearTimeout(timer)
+      timer = 0
     }
 
     const syncMotion = () => {
       stop()
       if (motion.matches) {
-        for (const span of spans) {
-          span.current = span.max
-          span.rect.setAttribute('height', String(span.max))
+        for (const slice of slices) {
+          slice.clip = 'none'
+          slice.element.style.clipPath = 'none'
         }
-        frontTipOpacity = setTipOpacity(frontTip, 0, frontTipOpacity)
-        backTipOpacity = setTipOpacity(backTip, 0, backTipOpacity)
+        if (tip) {
+          tipVisible = false
+          tip.style.opacity = '0'
+        }
         for (const bloom of blooms) {
-          bloom.current = 1
-          bloom.element.style.setProperty('--journey-bloom', '1')
+          bloom.grown = true
+          setGrown(bloom.element, true)
         }
-        growGarlands(Infinity)
+        for (const garland of garlands) {
+          garland.grown = true
+          setGrown(garland.element, true)
+        }
         return
       }
       measureMetrics()
-      currentY = targetY
-      renderAt(currentY)
+      update()
       window.addEventListener('scroll', schedule, { passive: true })
       window.addEventListener('resize', onResize)
     }
@@ -550,8 +574,39 @@ export function JourneyLine() {
 
   return (
     <>
-      <JourneyLayer id={`${id}-back`} drawing={drawing} sceneRef={back} />
-      <JourneyLayer id={`${id}-front`} drawing={drawing} sceneRef={front} foreground />
+      <div ref={anchor} aria-hidden className="pointer-events-none absolute inset-0 -z-20" />
+      {drawing?.slices.map((slice, index) => (
+        <JourneySlice
+          key={`${slice.foreground ? 'f' : 'b'}-${slice.top}`}
+          id={`${id}-s${index}`}
+          drawing={drawing}
+          slice={slice}
+          isFirst={index === 0}
+          isLast={index === drawing.slices.length - 1}
+        />
+      ))}
+      {drawing && (
+        <div
+          ref={tipRef}
+          aria-hidden
+          data-glass-skip
+          data-journey-tip
+          className="journey-tip pointer-events-none absolute top-0 left-0 -mt-3 -ml-3 size-6 opacity-0"
+        >
+          <svg width="24" height="24" viewBox="-12 -12 24 24" focusable="false">
+            <defs>
+              <radialGradient id={`${id}-tip-halo`}>
+                <stop stopColor="var(--color-glow)" stopOpacity="0.9" />
+                <stop offset="0.42" stopColor="var(--color-champagne)" stopOpacity="0.54" />
+                <stop offset="1" stopColor="var(--color-champagne)" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            <circle r="9" fill={`url(#${id}-tip-halo)`} />
+            <circle r="1.8" fill="var(--color-gold)" />
+            <circle r="0.8" fill="var(--color-ivory)" />
+          </svg>
+        </div>
+      )}
     </>
   )
 }

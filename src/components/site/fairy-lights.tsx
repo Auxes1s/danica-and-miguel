@@ -19,8 +19,7 @@ function vineArc(start: Point, end: Point, startSlope: number, endSlope: number,
   const d = `M ${start.x} ${start.y} C ${a.x} ${a.y} ${b.x} ${b.y} ${end.x} ${end.y}`
   const y = (start.y + 3 * a.y + 3 * b.y + end.y) / 8
   const x = (start.x + end.x) / 2
-  const growth = `var(--fairy-vine-growth, 1) * ${LOBES}`
-  return { d, x, y, above, ink: `clamp(0, ${growth} - ${index}, 1)`, leaf: `clamp(0, (${growth} - ${index + 0.38}) * 2, 1)` }
+  return { d, x, y, above, index }
 }
 
 /**
@@ -90,9 +89,27 @@ export function FairyLights({
   // Alternate in front of and behind the wire. The bulbs sit above both sets of leaves.
   const drawVine = (above: boolean) => arcs.filter((arc) => arc.above === above).map((arc) => (
     <g key={arc.x}>
-      <path d={arc.d} pathLength="1" fill="none" stroke={above ? greens.deep : greens.light} strokeWidth="1.45" strokeLinecap="round" strokeDasharray="1 2" style={{ strokeDashoffset: `calc(1 - ${arc.ink})` }} />
+      <path
+        d={arc.d}
+        pathLength="1"
+        fill="none"
+        stroke={above ? greens.deep : greens.light}
+        strokeWidth="1.45"
+        strokeLinecap="round"
+        strokeDasharray="1 2"
+        className="fairy-vine-arc"
+        style={{ transitionDelay: `${arc.index * 55}ms` }}
+      />
       <g transform={`translate(${arc.x} ${arc.y}) rotate(${leafAngle(above)})`}>
-        <path d={LEAF} fill={above ? greens.deep : greens.light} style={{ opacity: arc.leaf, scale: `calc(${arc.leaf} * ${above ? 0.55 : 0.46})` }} />
+        <path
+          d={LEAF}
+          fill={above ? greens.deep : greens.light}
+          className="fairy-vine-leaf"
+          style={{
+            '--leaf-scale': above ? 0.55 : 0.46,
+            transitionDelay: `${arc.index * 55 + 110}ms`,
+          } as CSSProperties}
+        />
       </g>
     </g>
   ))
