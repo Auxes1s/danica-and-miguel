@@ -1,7 +1,7 @@
 import { Field } from '@ui-sdk/react/field'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
-import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
+import { GlassButton, GlassTabs } from '@/components/liquid-glass'
 import { GlassInput, GlassInputError } from '@/components/liquid-glass/glass-input'
 import { FairyLights } from '@/components/site/fairy-lights'
 import { Glow } from '@/components/site/glow'
@@ -13,8 +13,8 @@ import { MAX_CHARS, WordsError, myWords, normalizeWord, rememberMyWord, wordProb
 
 import { Heading } from './heading'
 
-/** How many words the cloud shows: enough to feel full, few enough to fit its box. */
-const MOST = 16
+/** How many words the cloud shows at most: enough to feel full, few enough to read. */
+const MOST = 22
 
 /** A small, stable number from a word, so its colour and slant are the same on every visit. */
 function hash(text: string) {
@@ -24,6 +24,7 @@ function hash(text: string) {
 }
 
 const COLOURS = ['text-french', 'text-french', 'text-french-deep', 'text-olive', 'text-french', 'text-ink']
+const CHOICE_COLOURS = ['text-french', 'text-ink', 'text-olive']
 
 /** As guests would write it: a poll's answers as written, curly apostrophes, and the couple's names capitalised. */
 function display(text: string, prompt?: WordPrompt) {
@@ -67,118 +68,158 @@ function Sparks() {
   )
 }
 
-/**
- * Where words may sit, in px from the middle of the pane's word box: a rounded rectangle
- * (|x/rx|⁶ + |y/ry|⁶ ≤ 1), a little inside the pane so no word touches its rim: sized for the
- * narrowest phone (360 px wide, a 288 px pane), since the layout is the same on every screen.
- */
-const AREA = { rx: 134, ry: 112 }
-const inArea = (x: number, y: number) => (x / AREA.rx) ** 6 + (y / AREA.ry) ** 6 <= 1
+type Spot = { w: WordCount; rank: number; px: number; italic: boolean; x: number; y: number }
 
-type Spot = { w: WordCount; rank: number; size: number; x: number; y: number }
+/** Measures a word as the browser will set it, in Instrument Serif (only once the font is in). */
+let pen: CanvasRenderingContext2D | null = null
+function widthOf(text: string, px: number, italic: boolean) {
+  pen ??= document.createElement('canvas').getContext('2d')
+  if (!pen) return text.length * px * 0.4
+  pen.font = `${italic ? 'italic ' : ''}${px}px "Instrument Serif"`
+  return pen.measureText(text).width
+}
 
 /**
- * Where each word floats: the most-given first, each set at the first free spot on a spiral
- * out from the middle (wider than tall, and starting at its own angle), so the big words
- * gather in the middle and the small ones scatter round them. Widths are estimated from the
- * letters (Instrument Serif is narrow), so it is the same on the server and in the browser.
- * A word with no room left is left out. `prev` holds where each word was last time: a word
- * stays there while it still fits, so a new answer doesn't reshuffle the whole cloud.
+ * The cloud's layout, as Wordle and d3-cloud do it: the most-given word in the middle, then each
+ * word in turn at the first free spot on a spiral out from it, so the words pack tightly into an
+ * oval the width of the box (no frame: the words are the cloud). Sizes follow the counts on a
+ * steep scale, so the favourites clearly lead. Widths are measured from the real font, so this
+ * runs only in the browser. A word that finds no room is tried a little smaller, then left out.
+ * `prev` holds where each word was last time: a word stays there while it still fits, so a new
+ * answer moves only its neighbours.
  */
-function scatter(words: WordCount[], big: number, mine: string | undefined, prev: Map<string, { x: number; y: number }>): Spot[] {
+function scatter(words: WordCount[], prompt: WordPrompt, mine: string | undefined, width: number, height: number, prev: Map<string, { x: number; y: number }>): Spot[] {
   const sorted = [...words].sort((a, b) => b.count - a.count || a.text.localeCompare(b.text))
   // The most-given, and always your own word, however few gave it.
   const top = sorted.filter((w, i) => i < MOST - (mine && sorted.findIndex((m) => m.text === mine) >= MOST ? 1 : 0) || w.text === mine)
   const most = top[0]?.count ?? 1
-  const order = top.map((w, rank) => ({ w, rank }))
+  const [small, big] = prompt.choices ? [26, 52] : [15, 42]
+  const rx = width / 2 - 2
+  const ry = height / 2 - 2
+  const inOval = (x: number, y: number) => (x / rx) ** 2 + (y / ry) ** 2 <= 1
   const placed: { x: number; y: number; hw: number; hh: number }[] = []
   const spots: Spot[] = []
-  // A little air round each word, so neighbours never touch.
-  const PAD = 4
-  const measure = (w: WordCount) => {
-    const size = 0.95 + Math.sqrt(w.count / most) * (big - 0.95)
-    const px = size * 16
-    // Your own word is a pill: half an em more each side, and a little taller.
-    const pill = w.text === mine ? px * 0.6 + 6 : 0
-    return { size, hw: (Array.from(w.text).length * px * 0.37) / 2 + pill + PAD, hh: (px * 1.05) / 2 + pill / 3 + 3 }
+
+  const box = (w: WordCount, px: number, italic: boolean) => {
+    const label = display(w.text, prompt)
+    // Your own word is a pill: padding each side and a little taller.
+    const pill = w.text === mine ? px * 0.45 : 0
+    return { hw: widthOf(label, px, italic) / 2 + pill + Math.max(2, px * 0.08), hh: px * 0.43 + pill * 0.4 + 1 }
   }
   const fits = (x: number, y: number, hw: number, hh: number) =>
-    inArea(x - hw, y - hh) && inArea(x + hw, y - hh) && inArea(x - hw, y + hh) && inArea(x + hw, y + hh) && !placed.some((p) => Math.abs(p.x - x) < p.hw + hw && Math.abs(p.y - y) < p.hh + hh)
-  const put = (w: WordCount, rank: number, size: number, x: number, y: number, hw: number, hh: number) => {
+    inOval(x - hw, y - hh) && inOval(x + hw, y - hh) && inOval(x - hw, y + hh) && inOval(x + hw, y + hh) && !placed.some((p) => Math.abs(p.x - x) < p.hw + hw && Math.abs(p.y - y) < p.hh + hh)
+  const put = (w: WordCount, rank: number, px: number, italic: boolean, x: number, y: number, hw: number, hh: number) => {
     placed.push({ x, y, hw, hh })
-    spots.push({ w, rank, size, x, y })
+    spots.push({ w, rank, px, italic, x, y })
   }
-  const spiral = ({ w, rank }: (typeof order)[number]) => {
-    const { size, hw, hh } = measure(w)
+  const sizeOf = (w: WordCount) => small + (big - small) * (w.count / most) ** 0.8
+  const italicOf = (w: WordCount) => (hash(w.text) >> 3) % 3 === 0
+
+  /** At its old spot, if it still fits there. */
+  const stay = (w: WordCount, rank: number) => {
+    const was = prev.get(w.text)
+    const px = sizeOf(w)
+    const { hw, hh } = box(w, px, italicOf(w))
+    if (!was || !fits(was.x, was.y, hw, hh)) return false
+    put(w, rank, px, italicOf(w), was.x, was.y, hw, hh)
+    return true
+  }
+  /** At the first free spot on a spiral from the middle, as wide as the oval; smaller if need be. */
+  const spiral = (w: WordCount, rank: number) => {
+    const italic = italicOf(w)
     const start = (hash(w.text) % 628) / 100
-    for (let t = 0; t < 60; t += 0.05) {
-      const x = Math.cos(t + start) * t * 5.2
-      const y = Math.sin(t + start) * t * 3.4
-      if (fits(x, y, hw, hh)) {
-        put(w, rank, size, x, y, hw, hh)
-        break
+    // Words are wide and short, so the spiral runs about twice as wide as it is tall: the cloud
+    // spreads sideways, as a cloud does, rather than stacking into a column.
+    const stretch = Math.max(2, rx / ry)
+    for (const shrink of [1, 0.85, 0.72]) {
+      const px = Math.max(small * 0.85, sizeOf(w) * shrink)
+      const { hw, hh } = box(w, px, italic)
+      for (let t = 0; t < 90; t += 0.08) {
+        const x = Math.cos(t + start) * t * 1.1 * stretch
+        const y = Math.sin(t + start) * t * 1.1
+        if (fits(x, y, hw, hh)) return put(w, rank, px, italic, x, y, hw, hh)
       }
     }
   }
-  const settle = (o: (typeof order)[number]) => {
-    const was = prev.get(o.w.text)
-    const { size, hw, hh } = measure(o.w)
-    if (was && fits(was.x, was.y, hw, hh)) put(o.w, o.rank, size, was.x, was.y, hw, hh)
-    else return o
-  }
-  // The most-given word, then your own, find their spots before any other, so neither is ever
-  // the one left out. Then every word that still fits where it was, so one word moving can't
-  // push the next out of its place; then new spots for the rest.
-  const first = order.filter((o) => o.rank === 0 || o.w.text === mine)
-  for (const o of first) {
-    const left = settle(o)
-    if (left) spiral(left)
-  }
-  order.filter((o) => !first.includes(o)).map(settle).forEach((o) => o && spiral(o))
+
+  // The three most-given words, then your own, before any other, so none is ever left out; then
+  // every word that still fits where it was; then new spots for the rest, biggest first.
+  const order = top.map((w, rank) => ({ w, rank }))
+  const first = order.filter((o) => o.rank < 3 || o.w.text === mine)
+  for (const { w, rank } of first) if (!stay(w, rank)) spiral(w, rank)
+  const rest = order.filter((o) => !first.includes(o) && !stay(o.w, o.rank))
+  for (const { w, rank } of rest) spiral(w, rank)
+
   prev.clear()
   for (const spot of spots) prev.set(spot.w.text, { x: spot.x, y: spot.y })
-  return spots
+  return spots.sort((a, b) => a.rank - b.rank)
 }
 
 /**
- * The words: the most-given answers, big in the middle, small ones scattered round them, all
- * still (nothing loops, so nothing pulls the eye while you read). The top few sit in a pool of
- * warm light. Every word is a button: tapping one makes it your answer too ("me too").
+ * The cloud: the most-given answers big in the middle and the rest packed tight round them, all
+ * level so every word reads, and still (nothing loops). The favourites lead in French Blue, in a
+ * pool of warm light; the rest in ink, deep blue and green. Every word is a button: tapping one
+ * makes it your answer too ("me too"). When a word comes in, its neighbours glide aside once.
+ * Laid out after mount, from the box's width and the real font, so it renders only in the browser.
  */
 function Cloud({ prompt, words, mine, fresh, onPick }: { prompt: WordPrompt; words: WordCount[]; mine?: string; fresh?: { text: string; n: number }; onPick: (text: string) => void }) {
+  const list = useRef<HTMLUListElement>(null)
   const where = useRef(new Map<string, { x: number; y: number }>())
-  const spots = scatter(words, prompt.choices ? 2.6 : 1.9, mine, where.current)
+  const [size, setSize] = useState<{ w: number; h: number }>()
+  const [fontIn, setFontIn] = useState(false)
+
+  useEffect(() => {
+    const el = list.current
+    if (!el) return
+    const observer = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }))
+    observer.observe(el)
+    let live = true
+    Promise.all([document.fonts.load('40px "Instrument Serif"'), document.fonts.load('italic 40px "Instrument Serif"')])
+      .catch(() => {})
+      .finally(() => live && setFontIn(true))
+    return () => {
+      live = false
+      observer.disconnect()
+    }
+  }, [])
+
+  const spots = useMemo(
+    () => (size && fontIn ? scatter(words, prompt, mine, size.w, size.h, where.current) : []),
+    [words, prompt, mine, size, fontIn],
+  )
+
   return (
-      <ul aria-label="What guests said" className="absolute inset-0">
-      {spots.map(({ w, rank, size, x, y }, i) => {
+    <ul ref={list} aria-label="What guests said" className="absolute inset-0">
+      {spots.map(({ w, rank, px, italic, x, y }, i) => {
         const h = hash(w.text)
         const isMine = w.text === mine
         const isFresh = fresh?.text === w.text
         const lit = rank < 3 && w.count > 1
-        const place = {
-          left: `calc(50% + ${x.toFixed(1)}px)`,
-          top: `calc(50% + ${y.toFixed(1)}px)`,
-          transform: 'translate(-50%, -50%)',
-        }
+        // The favourites lead in French Blue; a poll's few answers take one colour each.
+        const colour = prompt.choices ? CHOICE_COLOURS[rank % CHOICE_COLOURS.length] : rank < 3 ? 'text-french' : COLOURS[h % COLOURS.length]
         return (
-          <li key={w.text} className={`absolute ${isMine || isFresh ? 'z-10' : ''}`} style={place}>
+          <li
+            key={w.text}
+            className={`absolute top-1/2 left-1/2 transition-[translate] duration-700 ease-out motion-reduce:transition-none ${isMine || isFresh ? 'z-10' : ''}`}
+            style={{ translate: `calc(${x.toFixed(1)}px - 50%) calc(${y.toFixed(1)}px - 50%)` }}
+          >
             <button
               type="button"
               onClick={() => onPick(w.text)}
               aria-label={`${display(w.text, prompt)}, ${w.count} ${w.count === 1 ? 'guest' : 'guests'}${isMine ? ', your answer' : '. Tap to agree'}`}
-              className={`pop relative isolate block rounded-full font-serif leading-none whitespace-nowrap transition-[transform,background-color,color,padding] duration-500 active:scale-90 ${(h >> 3) % 3 === 0 ? 'italic' : ''} ${
-                isMine ? 'bg-french px-[0.45em] text-ivory shadow-[0_8px_20px_-8px_rgb(0_114_187/0.7)]' : COLOURS[h % COLOURS.length]
+              className={`pop relative isolate block rounded-full font-serif leading-none whitespace-nowrap transition-[transform,background-color,color] duration-500 active:scale-90 ${italic ? 'italic' : ''} ${
+                isMine ? 'bg-french px-[0.4em] py-[0.12em] text-ivory shadow-[0_8px_20px_-8px_rgb(0_114_187/0.7)]' : colour
               }`}
-              style={{ '--i': i, fontSize: `${size}rem` } as CSSProperties}
+              style={{ '--i': i, fontSize: `${px.toFixed(1)}px` } as CSSProperties}
             >
-              {lit && (
-                <span aria-hidden className="absolute -inset-x-[0.5em] -inset-y-[0.4em] -z-10 rounded-full bg-[radial-gradient(closest-side,rgb(255_207_127/0.5),rgb(255_207_127/0))]" />
+              {lit && !isMine && (
+                <span aria-hidden className="absolute -inset-x-[0.4em] -inset-y-[0.35em] -z-10 rounded-full bg-[radial-gradient(closest-side,rgb(255_207_127/0.45),rgb(255_207_127/0))]" />
               )}
-              <span key={isFresh ? fresh!.n : 0} className={`inline-block py-1 ${isFresh ? 'cheer' : ''}`}>
+              <span key={isFresh ? fresh!.n : 0} className={`inline-block ${isFresh ? 'cheer' : ''}`}>
                 {display(w.text, prompt)}
               </span>
               {isMine && (
-                <span aria-hidden className="cheer absolute -top-3 -right-3 grid size-6 place-items-center rounded-full bg-ivory text-[13px] text-[#e0707f] not-italic shadow-[0_2px_6px_rgb(22_50_79/0.25)]">
+                <span aria-hidden className="cheer absolute -top-2.5 -right-2.5 grid size-5 place-items-center rounded-full bg-ivory text-[11px] text-[#e0707f] not-italic shadow-[0_2px_6px_rgb(22_50_79/0.25)]">
                   ♥
                 </span>
               )}
@@ -187,14 +228,14 @@ function Cloud({ prompt, words, mine, fresh, onPick }: { prompt: WordPrompt; wor
           </li>
         )
       })}
-      </ul>
+    </ul>
   )
 }
 
 /**
  * What the glass bends: pools of warm light and pale French Blue, and greenery reaching in
- * from the sides, all still (gradients and inline SVG, which the glass sees). Placed round where
- * the pane and the field sit, so their rims catch them.
+ * from the sides behind the tabs and the field, all still (gradients and inline SVG, which the
+ * glass sees), so their rims catch them. Clear of the words.
  */
 function Backdrop() {
   return (
@@ -204,8 +245,8 @@ function Backdrop() {
       <Glow light="warm" strength={0.5} className="top-[30rem] left-[30%] size-52" />
       <Glow light="sage" strength={0.45} className="bottom-6 -left-12 size-56" />
       <Glow light="sky" strength={0.6} className="-right-10 bottom-0 size-48" />
-      <Sprig className="top-[22rem] -left-8 h-32 w-28" />
-      <Sprig flip className="top-[27rem] -right-7 h-36 w-32" />
+      <Sprig flip className="top-[11.5rem] -right-9 h-28 w-24" />
+      <Sprig className="bottom-[4.5rem] -left-9 h-32 w-28" />
     </div>
   )
 }
@@ -214,8 +255,8 @@ function Backdrop() {
  * "In a word": a question at a time (tabs), the cloud of what guests answered, and a field to
  * add yours. The questions and the preview's sample answers are in `wedding.words`; the
  * answers live in Supabase once it is connected (lib/words), and on this device until then.
- * The words sit on a still pane of glass of a fixed height, so the glass never moves or
- * resizes, and nothing behind it moves: no scroll reveal and no loops on this section.
+ * The cloud has no frame: the words are its shape. Its box has a fixed height, so the glass
+ * below it never moves, and nothing behind the glass moves: no scroll reveal and no loops here.
  */
 export function WordCloud() {
   const { prompts } = wedding.words
@@ -297,31 +338,28 @@ export function WordCloud() {
         />
       </div>
 
-      <p key={prompt.id} className="mt-5 min-h-[1.2em] text-center font-serif text-[1.6rem] leading-[1.15] text-ink italic">
+      <p key={prompt.id} className="mt-5 min-h-[1.15em] text-center font-serif text-[1.6rem] leading-[1.15] text-ink italic">
         <Letters text={prompt.ask} step={22} />
       </p>
 
-      {/* The pane: one still sheet of frosted glass over the light and greenery behind it. Its
-          size never changes and nothing moves behind it, so it draws once and rests. */}
-      <GlassCard blur={5} tint={0.55} className="relative mt-4 h-[17.5rem] rounded-[1.75rem]">
-        <div key={`cloud-${prompt.id}`} className="absolute inset-x-0 top-0 bottom-8">
-          {loaded && !words.length && <p className="enter absolute inset-0 flex items-center justify-center font-serif text-2xl text-ink-soft italic">Be the first to light it up</p>}
-          <Cloud prompt={prompt} words={words} mine={myAnswer} fresh={fresh?.prompt === prompt.id ? fresh : undefined} onPick={(t) => t !== myAnswer && void add(t)} />
-        </div>
-        <p className="absolute inset-x-4 bottom-3 truncate text-center text-[13px] text-ink-soft" aria-live="polite">
-          {error && prompt.choices ? (
-            error
-          ) : said ? (
-            <span key={said} className="enter">
-              Thank you! <span className="font-serif text-[15px] text-french italic">{display(said, prompt)}</span> is in the lights ✨
-            </span>
-          ) : total ? (
-            `${total} ${total === 1 ? 'answer' : 'answers'} so far · tap a word to agree`
-          ) : (
-            ' '
-          )}
-        </p>
-      </GlassCard>
+      <p className="mt-2 truncate text-center text-[13px] text-ink-soft" aria-live="polite">
+        {error && prompt.choices ? (
+          error
+        ) : said ? (
+          <span key={said} className="enter">
+            Thank you! <span className="font-serif text-[15px] text-french italic">{display(said, prompt)}</span> is in the lights ✨
+          </span>
+        ) : total ? (
+          `${total} ${total === 1 ? 'answer' : 'answers'} so far · tap a word to agree`
+        ) : (
+          ' '
+        )}
+      </p>
+
+      <div key={`cloud-${prompt.id}`} className="relative mt-3 h-[15rem]">
+        {loaded && !words.length && <p className="enter absolute inset-0 flex items-center justify-center font-serif text-2xl text-ink-soft italic">Be the first to light it up</p>}
+        <Cloud prompt={prompt} words={words} mine={myAnswer} fresh={fresh?.prompt === prompt.id ? fresh : undefined} onPick={(t) => t !== myAnswer && void add(t)} />
+      </div>
 
       {prompt.choices ? (
         <div className="mt-5 flex gap-2" role="group" aria-label="Your answer">
@@ -344,7 +382,7 @@ export function WordCloud() {
         </div>
       ) : (
         <form
-          className="mt-4 flex items-start gap-2"
+          className="mt-5 flex items-start gap-2"
           onSubmit={(event) => {
             event.preventDefault()
             void add(draft)

@@ -29,7 +29,7 @@ alter table private.word_prompts enable row level security;
 insert into private.word_prompts (id, max_words, choices) values
   ('in-a-word', 2, null),
   ('cries-first', 3, array['danica', 'miguel', 'both of them']),
-  ('pet-name', 3, null)
+  ('ship-name', 3, null)
 on conflict (id) do update set max_words = excluded.max_words, choices = excluded.choices;
 
 -- One answer per question per device (a random id the browser keeps): answering again changes it.
