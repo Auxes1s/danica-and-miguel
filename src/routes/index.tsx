@@ -8,6 +8,7 @@ import { OurStory } from '@/components/home/our-story'
 import { PhotoStrip } from '@/components/home/photo-strip'
 import { SaveTheDate } from '@/components/home/save-the-date'
 import { ThePlace } from '@/components/home/the-place'
+import { WordCloud } from '@/components/home/word-cloud'
 
 export const Route = createFileRoute('/')({
   component: Home,
@@ -15,8 +16,8 @@ export const Route = createFileRoute('/')({
 
 /**
  * The home page: the lights come on over the names, then an ivory sheet slides up over the
- * hero's lower edge and tells the rest, one idea per section: save the date, our story, the
- * photos, what to wear (in French Blue), the place, and the RSVP again under the lights.
+ * hero's lower edge and tells the rest, one idea per section: save the date, our story, a word
+ * cloud guests add to, the photos, what to wear (in French Blue), the place, and the RSVP again under the lights.
  */
 function Home() {
   // The page behind is French Blue while the hero is on screen, so a pull down past the top
@@ -47,6 +48,7 @@ function Home() {
       <div className="relative -mt-10 rounded-t-[2.5rem] bg-ivory">
         <SaveTheDate />
         <OurStory />
+        <WordCloud />
         <PhotoStrip />
         <DressCode />
         <ThePlace />

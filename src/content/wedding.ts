@@ -33,6 +33,23 @@ export type Chapter = { id: string; when: string; title: string; body: string }
 /** A frame in the home page's strip of engagement photos. */
 export type Photo = { id: string; caption: string }
 
+/**
+ * A question for the home page's word cloud. `maxWords`: how long an answer may be. `choices`:
+ * answers to pick from instead of typing (a little poll). `samples`: made-up answers that fill
+ * the cloud in the preview only, so it never looks empty there; real guests' answers replace them.
+ */
+export type WordPrompt = {
+  id: string
+  /** The tab's label: short, a word or two. */
+  tab: string
+  /** The question, as the cloud's heading. */
+  ask: string
+  placeholder?: string
+  maxWords: number
+  choices?: string[]
+  samples: [string, number][]
+}
+
 export const wedding = {
   couple: {
     // Danica first, always: "Danica & Miguel".
@@ -165,6 +182,46 @@ export const wedding = {
   registry: {
     note: '[A line about gifts: your presence is enough, a registry, or a wishing well]',
     links: [] as { label: string; href: string }[],
+  },
+
+  /**
+   * The word cloud on the home page: anyone may answer, a word or two, and everyone sees the
+   * answers grow. Change, add or remove questions freely (keep 2 or 3: they are tabs). The ids
+   * are stored with each answer: keep them in step with `private.word_prompts` in the migration.
+   */
+  words: {
+    prompts: [
+      {
+        id: 'in-a-word',
+        tab: 'In a word',
+        ask: 'Danica & Miguel, in a word',
+        placeholder: 'Together they’re…',
+        maxWords: 2,
+        samples: [
+          ['inseparable', 9], ['sweet', 6], ['goofy', 5], ['home', 4], ['kind', 4], ['adventurous', 3], ['cozy', 3], ['soulmates', 3],
+          ['giggly', 2], ['foodies', 2], ['magic', 2], ['best friends', 2], ['patient', 1], ['dreamy', 1], ['silly', 1], ['warm', 1], ['meant to be', 1],
+        ],
+      },
+      {
+        id: 'cries-first',
+        tab: 'Who cries?',
+        ask: 'Who cries first at the altar?',
+        maxWords: 3,
+        choices: ['Danica', 'Miguel', 'Both of them'],
+        samples: [['Miguel', 11], ['Danica', 7], ['Both of them', 5]],
+      },
+      {
+        id: 'first-fight',
+        tab: 'First fight',
+        ask: 'Their first married argument will be about…',
+        placeholder: 'e.g. the thermostat',
+        maxWords: 3,
+        samples: [
+          ['the thermostat', 6], ['the dishes', 5], ['karaoke', 4], ['directions', 4], ['the blanket', 3], ['pizza toppings', 3],
+          ['the remote', 2], ['parking', 2], ['who’s right', 2], ['snoring', 1], ['the playlist', 1], ['leftovers', 1],
+        ],
+      },
+    ] satisfies WordPrompt[],
   },
 
   /** Questions guests usually ask; every answer is a placeholder. */

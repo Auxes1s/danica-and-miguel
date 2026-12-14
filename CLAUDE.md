@@ -35,7 +35,9 @@ then the details, then updates. Guests open it on their phones, so design and ch
   - `/404`: the shell GitHub Pages serves for unknown addresses
   A new page also goes in `PAGES` (`vite.config.ts`) and in `scripts/verify-static-build.mjs`.
 - `src/components/home/`: the homepage, in sections: `hero.tsx` (with the faint background
-  countdown, `days-to-go.tsx`), `save-the-date.tsx`, `our-story.tsx`, `photo-strip.tsx`,
+  countdown, `days-to-go.tsx`), `save-the-date.tsx`, `our-story.tsx`, `word-cloud.tsx` (guests answer
+  fun questions in a word: prompts in `wedding.words`, backends in `src/lib/words/`, like the RSVP's),
+  `photo-strip.tsx`,
   `dress-code.tsx`, `the-place.tsx` and `closing.tsx`.
 - `src/components/site/`: shared pieces:
   - the menu (`site-menu.tsx`): a "Menu" pill that opens a glass list of the pages: at the top
@@ -47,6 +49,7 @@ then the details, then updates. Guests open it on their phones, so design and ch
 - `src/components/rsvp/` and `src/lib/rsvp/`: the RSVP flow and its backends. The `demo` backend
   keeps replies on the guest's device and is in use. The `supabase` backend calls two
   hardened RPC functions; the Supabase project is not set up yet (deferred).
+  `supabase/migrations/` holds the word cloud's tables and its two RPC functions.
 
 ## The theme (authoritative)
 
