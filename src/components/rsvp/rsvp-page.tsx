@@ -36,7 +36,11 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
       const lookup = await rsvpBackend().lookup(code)
       if (!lookup) return 'We couldn’t find that code. Check it against your invitation.'
       rememberCode(code)
-      setView(lookup.reply ? { kind: 'done', lookup: { ...lookup, reply: lookup.reply }, fresh: false } : { kind: 'form', lookup })
+      // A reply already sent shows as it is (it can't be changed once replies close); past the
+      // deadline an invitation with none can't be answered, so the closed card says so.
+      if (lookup.reply) setView({ kind: 'done', lookup: { ...lookup, reply: lookup.reply }, fresh: false })
+      else if (rsvpClosed()) setView({ kind: 'find' })
+      else setView({ kind: 'form', lookup })
       window.scrollTo({ top: 0 })
       return null
     } catch (error) {
