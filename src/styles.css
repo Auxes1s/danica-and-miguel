@@ -102,7 +102,8 @@
 
 /* ── Motion ─────────────────────────────────────────────────────────────────────────────────
    Slow and soft: things arrive the way light comes up, never snap. Everything here is CSS,
-   plays once, and is opacity only under reduced motion. */
+   plays once, and is opacity only under reduced motion, where nothing waits its turn either:
+   the staggered entrances (`enter`, `letter`, `draw`) fade in together. */
 
 /* A block arriving: up a little, out of the dark. `--i` staggers siblings. */
 @utility enter {
@@ -110,6 +111,7 @@
   animation-delay: calc(var(--i, 0) * 90ms + var(--after, 0ms));
   @media (prefers-reduced-motion: reduce) {
     animation-name: fade;
+    animation-delay: 0ms;
   }
 }
 @keyframes enter {
@@ -132,6 +134,7 @@
   @media (prefers-reduced-motion: reduce) {
     animation-name: fade;
     animation-duration: 0.6s;
+    animation-delay: 0ms;
   }
 }
 @keyframes letter {
@@ -149,6 +152,7 @@
   animation-delay: var(--after, 0ms);
   @media (prefers-reduced-motion: reduce) {
     animation-name: fade;
+    animation-delay: 0ms;
   }
 }
 @keyframes draw {
@@ -223,6 +227,14 @@ html:not([data-sweep])::view-transition-new(root) {
 @utility light-up {
   animation: fade 2.4s var(--ease-soft) both;
   animation-delay: var(--after, 0ms);
+}
+
+/* The home hero again in the same visit (Hero's `data-again`): the lights are on and the names
+   known, so nothing waits a second time; it all comes up at once, quickly. Unlayered, so it
+   outranks the utilities' own delays. */
+[data-again] :is(.enter, .letter, .draw, .ignite, .light-up) {
+  animation-delay: 0ms;
+  animation-duration: 0.4s;
 }
 
 /* A pen circling a day on the calendar, drawn as it scrolls into view. On an <svg> whose path

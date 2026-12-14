@@ -39,7 +39,7 @@ export function DaysToGo({ className = '' }: { className?: string }) {
     return () => fit.disconnect()
   }, [])
 
-  // It arrives about 1.5 s into the hero's entrance, however late the script woke: the entrance's
+  // It arrives about 0.9 s into the hero's entrance, however late the script woke: the entrance's
   // own CSS animations say when it began (on a first load, before the script ran; times only, a
   // scroll-driven animation starts at a scroll position). Not begun yet: it all starts together.
   useLayoutEffect(() => {
@@ -47,7 +47,7 @@ export function DaysToGo({ className = '' }: { className?: string }) {
     if (!shown || !p) return
     const entrance = p.closest('section')?.getAnimations({ subtree: true }) ?? []
     const began = Math.min(...entrance.flatMap((a) => (typeof a.startTime === 'number' ? [a.startTime] : [])))
-    p.style.setProperty('--after', `${Number.isFinite(began) ? Math.max(0, began + 1500 - performance.now()) : 1500}ms`)
+    p.style.setProperty('--after', `${Number.isFinite(began) ? Math.max(0, began + 900 - performance.now()) : 900}ms`)
   }, [shown])
 
   let content = null
