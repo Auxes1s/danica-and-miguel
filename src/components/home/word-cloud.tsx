@@ -69,6 +69,12 @@ function Sparks() {
   )
 }
 
+/** The cloud once `text` is this device's answer: the answer it replaces (`was`) loses a vote, the new one gains one. */
+function withAnswer(words: WordCount[], text: string, was?: string) {
+  const next = words.flatMap((w) => (w.text !== was ? [w] : w.count > 1 ? [{ ...w, count: w.count - 1 }] : []))
+  return next.some((w) => w.text === text) ? next.map((w) => (w.text === text ? { ...w, count: w.count + 1 } : w)) : [...next, { text, count: 1 }]
+}
+
 type Spot = { w: WordCount; rank: number; px: number; italic: boolean; x: number; y: number }
 
 /** Measures a word as the browser will set it, in Instrument Serif (only once the font is in). */
@@ -285,6 +291,9 @@ export function WordCloud() {
       .finally(() => setLoaded(true))
   }, [backend, prompts])
 
+  // The word is yours at once (the pill, its heart, the cheer and the thank-you), while it is
+  // saved; the server's cloud takes this one's place when it answers, and if the word can't go
+  // in, everything goes back as it was and the message says why.
   const add = async (raw: string) => {
     if (busy) return
     const problem = wordProblem(prompt, raw)
@@ -293,17 +302,30 @@ export function WordCloud() {
       return
     }
     const text = normalizeWord(raw)
+    const id = prompt.id
+    const was = { cloud: clouds[id] ?? [], mine: mine[id], draft }
     setBusy(true)
     setError('')
+    setClouds((c) => ({ ...c, [id]: withAnswer(c[id] ?? [], text, was.mine) }))
+    setMine((m) => ({ ...m, [id]: text }))
+    setFresh({ prompt: id, text, n: Date.now() })
+    setDraft('')
+    setSaid(text)
     try {
-      const words = await backend.submit(prompt.id, text)
-      setClouds((c) => ({ ...c, [prompt.id]: words }))
-      rememberMyWord(prompt.id, text)
-      setMine((m) => ({ ...m, [prompt.id]: text }))
-      setFresh({ prompt: prompt.id, text, n: Date.now() })
-      setDraft('')
-      setSaid(text)
+      const words = await backend.submit(id, text)
+      setClouds((c) => ({ ...c, [id]: words }))
+      rememberMyWord(id, text)
     } catch (e) {
+      setClouds((c) => ({ ...c, [id]: was.cloud }))
+      setMine((m) => {
+        const back = { ...m }
+        if (was.mine) back[id] = was.mine
+        else delete back[id]
+        return back
+      })
+      setFresh(undefined)
+      setSaid('')
+      setDraft(was.draft)
       setError(e instanceof WordsError ? e.message : 'Something went wrong. Please try again.')
     } finally {
       setBusy(false)
