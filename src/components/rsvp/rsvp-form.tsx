@@ -162,7 +162,9 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
         Step {at + 1} of {steps.length}
       </p>
 
-      <section key={step} className="enter flex-1 px-5 pt-7 pb-10">
+      {/* Room at its foot for the message over the buttons (up to two lines), so at the end of a
+          long step it never covers the last of the step. */}
+      <section key={step} className="enter flex-1 px-5 pt-7 pb-20">
         {step === 'attending' && (
           <>
             <StepTitle ref={heading} title="Will you join us?" lead={`${formatLongDate(wedding.startsAt)} · ${wedding.city}`} />
