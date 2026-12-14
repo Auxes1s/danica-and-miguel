@@ -138,7 +138,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
       </header>
       <div className="mt-4 flex gap-1.5 px-5" aria-hidden>
         {steps.map((s, i) => (
-          <span key={s} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= at ? 'bg-french' : 'bg-ivory/10'}`} />
+          <span key={s} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= at ? 'bg-french' : 'bg-french/15'}`} />
         ))}
       </div>
       <p className="sr-only" aria-live="polite">
