@@ -5,7 +5,12 @@ import { GREENS_ON_BLUE } from '@/lib/palette'
 type Point = { x: number; y: number }
 type Box = { top: number; bottom: number; left: number; right: number }
 type Garland = Point & { element: SVGSVGElement }
-type Bloom = Point & { flip: boolean; size?: number; turn?: number; bud?: boolean; tendril?: boolean; pale?: boolean }
+/** `lean` turns the stem away from straight down, in degrees (positive: to the right). `pull`
+ *  and `push` are how far the handles into and out of it reach, as a share of that curve's drop. */
+type Crest = Point & { lean?: number; pull?: number; push?: number }
+type Sample = Point & { length: number }
+type Sprout = { flip: boolean; size?: number; turn?: number; bud?: boolean; tendril?: boolean; pale?: boolean }
+type Bloom = Point & Sprout
 type Span = [top: number, bottom: number]
 type Slice = { top: number; bottom: number; foreground: boolean }
 type Stop = [y: number, color: string, opacity: number]
@@ -27,155 +32,166 @@ type Layout = {
 const LEAF = 'M0 0C4-8 15-10 25-3C18 4 8 5 0 0Z'
 const SPARK = 'M0-11Q1-1 9 0Q1 1 0 11Q-1 1-9 0Q-1-1 0-11Z'
 const GARLAND_GROWTH = 76
-const SCROLL_DELAY = 120
+// How eagerly the vine chases the scroll, per second: lower trails further behind and coasts longer.
+const CHASE = 4.6
+const SAMPLES = 24
+// The handles of the long S under the word cloud: longer rounds its two bends.
+const SWEEP = 0.78
 const MAX_SLICE = 700
 const BLOOM_PAD = 44
 const clamp = (value: number) => Math.max(0, Math.min(1, value))
 
-function unit(from: Point, to: Point) {
-  const length = Math.hypot(to.x - from.x, to.y - from.y) || 1
-  return { x: (to.x - from.x) / length, y: (to.y - from.y) / length }
-}
-
-/** Share a tangent at each join, and keep the handles inside the page and moving downhill. */
-function smoothPath(points: Point[], width: number) {
-  const tangents = points.map((point, i) => {
-    const incoming = unit(points[i - 1] ?? point, point)
-    const outgoing = unit(point, points[i + 1] ?? point)
-    return unit({ x: 0, y: 0 }, { x: incoming.x + outgoing.x, y: incoming.y + outgoing.y })
-  })
-  const rail = (point: Point, dx: number) => {
-    if (dx === 0) return Infinity
-    return (dx > 0 ? width - 9 - point.x : point.x - 9) / Math.abs(dx)
-  }
-  const commands = [`M ${points[0].x} ${points[0].y}`]
-  const samples = [points[0]]
-  for (let i = 1; i < points.length; i++) {
-    const from = points[i - 1]
-    const to = points[i]
-    const a = tangents[i - 1]
-    const b = tangents[i]
-    const rise = (to.y - from.y) * 0.49
-    const reach = Math.hypot(to.x - from.x, to.y - from.y) * 0.43
-    const first = Math.min(reach, rise / a.y, rail(from, a.x))
-    const last = Math.min(reach, rise / b.y, rail(to, -b.x))
-    const c1 = { x: from.x + a.x * first, y: from.y + a.y * first }
-    const c2 = { x: to.x - b.x * last, y: to.y - b.y * last }
+/**
+ * One flowing stem through the crests of its sways. The stem runs straight down at each crest
+ * (unless the crest leans), so neighbouring curves always share a direction and none can kink.
+ * Shares of at most 1 keep every curve running downhill.
+ */
+function growStem(crests: Crest[]) {
+  const commands = [`M ${crests[0].x} ${crests[0].y}`]
+  const samples: Sample[] = [{ ...crests[0], length: 0 }]
+  for (let i = 1; i < crests.length; i++) {
+    const from = crests[i - 1]
+    const to = crests[i]
+    const drop = to.y - from.y
+    const handle = (lean = 0, share = 0.42) => {
+      const reach = drop * share
+      return { x: reach * Math.tan((lean * Math.PI) / 180), y: reach }
+    }
+    const out = handle(from.lean, from.push)
+    const into = handle(to.lean, to.pull)
+    const c1 = { x: from.x + out.x, y: from.y + out.y }
+    const c2 = { x: to.x - into.x, y: to.y - into.y }
     commands.push(`C ${c1.x} ${c1.y} ${c2.x} ${c2.y} ${to.x} ${to.y}`)
 
     // The light at the tip uses these coordinates directly, without querying SVG geometry on scroll.
-    for (let j = 1; j <= 16; j++) {
-      const t = j / 16
+    for (let j = 1; j <= SAMPLES; j++) {
+      const t = j / SAMPLES
       const u = 1 - t
       const a = u * u * u
       const b = 3 * u * u * t
       const c = 3 * u * t * t
       const d = t * t * t
-      samples.push({ x: a * from.x + b * c1.x + c * c2.x + d * to.x, y: a * from.y + b * c1.y + c * c2.y + d * to.y })
+      const x = a * from.x + b * c1.x + c * c2.x + d * to.x
+      const y = a * from.y + b * c1.y + c * c2.y + d * to.y
+      const last = samples[samples.length - 1]
+      samples.push({ x, y, length: last.length + Math.hypot(x - last.x, y - last.y) })
     }
   }
   return { path: commands.join(' '), samples }
 }
 
-/** Each foreground pass starts and ends near the edge where the stem changes depth. */
+/** Where the stem is at a height, or at a distance along it: both only ever increase. */
+function stemAt(samples: Sample[], key: 'y' | 'length', value: number): Sample {
+  let first = 0
+  let last = samples.length - 1
+  if (value <= samples[first][key]) return samples[first]
+  if (value >= samples[last][key]) return samples[last]
+  while (last - first > 1) {
+    const middle = (first + last) >> 1
+    if (samples[middle][key] <= value) first = middle
+    else last = middle
+  }
+  const a = samples[first]
+  const b = samples[last]
+  const t = (value - a[key]) / (b[key] - a[key] || 1)
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, length: a.length + (b.length - a.length) * t }
+}
+
+/**
+ * The vine sways down the page from crest to crest. Where it winds around a card it changes
+ * depth only at its outer crests, clear of the card's edge, so the swap is never seen.
+ */
 function drawJourney({ width, height, calendar, story, chapters, words, photos, dress, place, arch, closing, garlands }: Layout) {
-  const left = 12
+  const left = 11
   const right = width - left
   const [wordsTie, archTie, end] = garlands
   const start = { x: width * 0.55, y: 22 }
-  const points: Point[] = [start]
-  const blooms: Bloom[] = []
+  const crests: Crest[] = [{ ...start, lean: -82, push: 0.12 }]
+  const sprouts: (Sprout & { y: number })[] = []
   const front: Span[] = []
-  const add = (x: number, y: number, bloom?: Omit<Bloom, 'x' | 'y'>) => {
-    points.push({ x, y })
-    if (bloom) blooms.push({ x, y, ...bloom })
+  const add = (x: number, y: number, shape?: Omit<Crest, 'x' | 'y'>) => crests.push({ x, y, ...shape })
+  const sprout = (y: number, flip: boolean, rest?: Omit<Sprout, 'flip'>) => sprouts.push({ y, flip, ...rest })
+
+  /** Wind around a card's edge, from the last crest (outside it) to `bottom`: one sway in and out per pass. */
+  const wind = (outside: number, inside: number, bottom: number, passes: ('over' | 'under')[], pale = false) => {
+    const top = crests[crests.length - 1].y
+    const sway = (bottom - top) / passes.length
+    const flip = outside > inside
+    passes.forEach((pass, i) => {
+      const from = top + sway * i
+      add(inside, from + sway / 2)
+      add(outside, from + sway)
+      if (pass === 'under') return
+      front.push([from, from + sway])
+      sprout(from + sway * 0.24, !flip, { size: 0.5, pale: false })
+      sprout(from + sway * 0.5, flip, { size: i % 2 ? 0.66 : 0.78, tendril: i % 4 === 2, pale })
+      sprout(from + sway * 0.8, flip, { size: 0.54, pale })
+    })
   }
 
-  add(width * 0.22, start.y + (calendar.top - start.y) * 0.11)
-  add(left + 5, start.y + (calendar.top - start.y) * 0.39)
-  add(left, calendar.top - 13)
-  add(calendar.left - 6, calendar.top + 25, { flip: false, turn: -24 })
-  add(calendar.left + 3, calendar.top + 77, { flip: false, size: 0.72, turn: -13 })
-  add(calendar.left, calendar.top + 125)
-  add(calendar.left + 11, calendar.top + 190)
-  add(calendar.left - 8, calendar.bottom - 48, { flip: false, turn: 22 })
-  add(left + 3, calendar.bottom + 35, { flip: false, size: 0.57 })
-  front.push([calendar.top + 24, calendar.top + 125])
+  // One wide bend from the first light to the page's edge, then around the calendar.
+  add(left, calendar.top - 28, { pull: 0.62 })
+  wind(left, calendar.left + 11, calendar.bottom + 14, ['over', 'under'])
 
-  add(left, story.top + 63)
-  add(left + 2, (chapters[0]?.top ?? story.bottom) - 43)
-
-  // Come inward after the heading to pass through each chapter's leaf bud.
+  // Sway past the heading, then come inward to pass through each chapter's leaf bud.
   const vine = (chapters[0]?.left ?? story.left + 72) - 33
+  const firstBud = (chapters[0]?.top ?? story.bottom) + 8
+  const storyDrop = firstBud - calendar.bottom - 14
+  add(left + 13, calendar.bottom + 14 + storyDrop * 0.34)
+  add(left, calendar.bottom + 14 + storyDrop * 0.68)
+  sprout(calendar.bottom + 14 + storyDrop * 0.2, false, { size: 0.57 })
+  sprout(calendar.bottom + 14 + storyDrop * 0.5, true, { size: 0.5 })
   chapters.forEach((chapter, i) => {
     const flip = i % 2 > 0
-    add(vine + (flip ? -4 : 3), chapter.top + 8, { flip, bud: true })
+    const y = chapter.top + 8
+    add(vine + 5, y)
+    sprout(y, flip, { bud: true })
     const next = chapters[i + 1]
-    if (next) add(vine + (flip ? 5 : -5), chapter.bottom + (next.top - chapter.bottom) * 0.34, { flip: !flip })
+    if (!next) return
+    const drop = next.top + 8 - y
+    add(vine - 9, y + drop / 2)
+    sprout(y + drop * 0.36, flip, { size: 0.56 })
+    sprout(y + drop * 0.7, !flip, { size: 0.66 })
   })
 
-  add(vine - 4, story.bottom + 7)
-  add(left + 5, words.top - 35, { flip: false, size: 0.58, turn: -12 })
-
-  // Follow the card's shoulder into the lights, then dip under the paper and emerge twice.
+  // Out to the edge, then a bend that brushes the lights before winding around the word card.
   const wordHeight = words.bottom - words.top
-  const wordTopFold = words.top + wordHeight * 0.15
-  const wordMiddleOut = words.top + wordHeight * 0.31
-  const wordMiddleFold = words.top + wordHeight * 0.57
-  const wordBottomOut = words.bottom - wordHeight * 0.17
+  const lastBud = crests[crests.length - 1].y
+  add(left + 2, lastBud + (wordsTie.y - lastBud) * 0.56)
+  sprout(lastBud + (wordsTie.y - lastBud) * 0.3, true, { size: 0.62 })
+  sprout(lastBud + (wordsTie.y - lastBud) * 0.64, false, { size: 0.58 })
   add(wordsTie.x, wordsTie.y)
-  add(words.left + 22, words.top + wordHeight * 0.078, { flip: true, size: 0.51, turn: 10 })
-  add(words.left, wordTopFold)
-  add(words.left + 13, words.top + wordHeight * 0.23)
-  add(words.left - 6, wordMiddleOut, { flip: false, size: 0.51 })
-  add(words.left + 6, words.top + wordHeight * 0.4, { flip: false, tendril: true, size: 0.75, turn: -22 })
-  add(words.left + 4, words.top + wordHeight * 0.49, { flip: false, size: 0.68, turn: 13 })
-  add(words.left, wordMiddleFold)
-  add(words.left + 15, words.top + wordHeight * 0.68)
-  add(words.left - 6, wordBottomOut, { flip: false, size: 0.56, turn: -9 })
-  add(words.left + 3, words.bottom - 64, { flip: false, tendril: true, size: 0.85, turn: -27 })
-  add(words.left - 3, words.bottom - 22, { flip: false, size: 0.66, turn: 24 })
-  front.push([words.top - 8, wordTopFold], [wordMiddleOut - 5, wordMiddleFold], [wordBottomOut - 5, words.bottom + 34])
+  const wordsFold = wordsTie.y + wordHeight * 0.12
+  add(left - 2, wordsFold)
+  sprout(wordsTie.y + wordHeight * 0.05, true, { size: 0.51 })
+  front.push([words.top - 8, wordsFold])
+  wind(left - 2, words.left + 10, words.bottom - 24, ['under', 'over', 'under', 'over'])
 
-  // A long diagonal carries the vine onto the other side as the word cloud gives way to photos.
+  // A long S carries the vine onto the other side as the word cloud gives way to photos. Its long
+  // handles keep both bends wide.
   const gap = (photos ?? dress).top - words.bottom
-  add(left + 24, words.bottom + gap * 0.21)
-  add(width * 0.49, words.bottom + gap * 0.48, { flip: false, size: 0.55, turn: -13 })
-  add(right - 26, words.bottom + gap * 0.77)
-  add(right, words.bottom + gap * 1.09)
-  if (photos) {
-    const photoOut = photos.top + (photos.bottom - photos.top) * 0.7
-    add(right + 1, photos.top + (photoOut - photos.top) * 0.36, { flip: true, size: 0.61, turn: 14 })
-    add(words.right - 9, (photos.top + photoOut) / 2)
-    add(words.right + 5, photoOut, { flip: true, turn: -16 })
-    add(words.right - 4, photos.bottom - (photos.bottom - photoOut) * 0.56, { flip: true, tendril: true, size: 1.07 })
-    add(words.right + 4, photos.bottom - 26, { flip: true, size: 0.72, turn: 17 })
-    add(right + 1, photos.bottom + 7)
-    front.push([photoOut - 3, photos.bottom - 16])
-  }
+  const across = words.bottom - 24
+  const landed = words.bottom + gap * 1.6
+  front.push([across, words.bottom + 34])
+  crests[crests.length - 1].push = SWEEP
+  add(right, landed, { pull: SWEEP })
+  sprout((across + landed) / 2, false, { size: 0.55 })
+  if (photos) wind(right, words.right - 11, (photos.bottom + dress.top) / 2, ['under', 'under', 'over'])
+  wind(right, dress.right - 13, dress.bottom + 12, ['over', 'under', 'over'], true)
 
-  add(dress.right - 9, dress.top + 38, { flip: true, tendril: true, pale: true })
-  const dressFold = dress.top + (dress.bottom - dress.top) * 0.29
-  add(dress.right, dressFold)
-  add(dress.right - 9, (dress.top + dress.bottom) / 2)
-  add(dress.right + 5, dress.bottom - 81)
-  add(dress.right - 1, dress.bottom - 37, { flip: true, size: 0.84, turn: -7, pale: true })
-  add(right, place.top + 39, { flip: true, size: 0.59, turn: 21 })
-  front.push([dress.top - 8, dressFold], [dress.bottom - 81, dress.bottom + 9])
-
-  // A ray bends in at the arch's shoulder, touches the garland and follows the outside edge down.
-  const archFold = archTie.y + (arch.bottom - archTie.y) * 0.32
-  add(right - 3, arch.top - 16)
+  // Past the heading, a bend that brushes the arch's lights and comes back out to its edge.
+  const toArch = arch.top - 34
+  wind(right, right - 14, toArch, ['over'])
   add(archTie.x, archTie.y)
-  add(arch.right, archFold)
-  add(arch.right - 12, (archFold + arch.bottom - 81) / 2)
-  add(arch.right + 5, arch.bottom - 73, { flip: true, size: 0.68 })
-  add(arch.right + 1, arch.bottom - 31, { flip: true, tendril: true, size: 0.78, turn: 2, pale: true })
-  add(right + 1, arch.bottom + 28, { flip: true, size: 0.57, turn: 16 })
-  add(right - 5, place.bottom + 13, { flip: true, size: 0.62, turn: -13 })
-  add(right - 19, closing.top - 28, { flip: true, size: 0.59, turn: 9 })
-  add(end.x, end.y)
-  front.push([arch.top - 16, archFold], [arch.bottom - 77, arch.bottom + 16], [closing.top - 16, height])
+  const archFold = archTie.y + (arch.bottom - archTie.y) * 0.32
+  add(right, archFold)
+  front.push([toArch, archFold])
+  wind(right, arch.right - 10, arch.bottom + 20, ['under', 'over'], true)
+
+  // One last sway beside the schedule, then in to the closing lights.
+  wind(right, right - 14, arch.bottom + 20 + (closing.top - arch.bottom - 20) * 0.62, ['over'])
+  add(end.x, end.y, { lean: -48, pull: 0.4 })
+  front.push([closing.top - 16, height])
 
   const ink: Stop[] = [
     [start.y, 'gold', 0.89],
@@ -184,7 +200,7 @@ function drawJourney({ width, height, calendar, story, chapters, words, photos, 
     [story.top + 64, 'olive', 0.62],
     [story.bottom, 'olive', 0.85],
     [wordsTie.y, 'olive', 0.94],
-    [wordMiddleOut, 'olive', 0.71],
+    [words.top + wordHeight * 0.31, 'olive', 0.71],
     [words.bottom - 42, 'olive', 0.79],
     [words.bottom + gap * 0.57, 'gold', 0.9],
     [dress.top - 10, 'olive', 0.66],
@@ -206,6 +222,15 @@ function drawJourney({ width, height, calendar, story, chapters, words, photos, 
     [end.y, 'glow', 0.65],
   ]
 
+  const stem = growStem(crests)
+  // Leaves grow from the stem itself, turned to the way it runs at that height.
+  const blooms = sprouts.map(({ y, turn = 0, ...rest }): Bloom => {
+    const above = stemAt(stem.samples, 'y', y - 3)
+    const below = stemAt(stem.samples, 'y', y + 3)
+    const run = (Math.atan2(above.x - below.x, below.y - above.y) * 180) / Math.PI
+    return { x: stemAt(stem.samples, 'y', y).x, y, turn: turn + Math.max(-50, Math.min(50, run)), ...rest }
+  })
+
   let previous = 0
   const back = front.map(([top, bottom]): Span => {
     const gap: Span = [previous, top]
@@ -226,7 +251,7 @@ function drawJourney({ width, height, calendar, story, chapters, words, photos, 
   for (const [top, bottom] of front) pushSpan(top, bottom, true)
   slices.sort((a, b) => a.top - b.top)
 
-  return { ...smoothPath(points, width), width, height, garlands, start, end, blooms, ink, light, front, slices }
+  return { ...stem, width, height, garlands, start, end, blooms, ink, light, front, slices }
 }
 
 function VineBloom({ x, y, flip, size = 0.66, turn = 0, bud, tendril, pale }: Bloom) {
@@ -338,28 +363,12 @@ function JourneySlice({ id, drawing, slice, isFirst, isLast }: {
   )
 }
 
-/** The stroke runs downhill, so each height has a single position for the light. */
-function stemX(samples: Point[], y: number) {
-  if (y <= samples[0].y) return samples[0].x
-  let first = 0
-  let last = samples.length - 1
-  if (y >= samples[last].y) return samples[last].x
-
-  while (last - first > 1) {
-    const middle = (first + last) >> 1
-    if (samples[middle].y <= y) first = middle
-    else last = middle
-  }
-  const a = samples[first]
-  const b = samples[last]
-  const dy = b.y - a.y
-  return dy > 0 ? a.x + (b.x - a.x) * ((y - a.y) / dy) : a.x
-}
-
 export function JourneyLine() {
   const id = useId()
   const anchor = useRef<HTMLDivElement>(null)
   const tipRef = useRef<HTMLDivElement>(null)
+  // How far down the vine has grown. Kept when the layout changes, so it grows on from there.
+  const grownTo = useRef<number | undefined>(undefined)
   const [drawing, setDrawing] = useState<Drawing>()
 
   useLayoutEffect(() => {
@@ -441,8 +450,13 @@ export function JourneyLine() {
     let first = 0
     let finish = 0
     let range = 1
-    let lastUpdate = 0
-    let timer = 0
+    let frame = 0
+    let lastFrame = 0
+    let target = 0
+    let length = 0
+    let speed = 0
+    const { samples } = drawing
+    const total = samples[samples.length - 1].length
     let tipVisible = false
     let tipLayer = ''
 
@@ -461,10 +475,17 @@ export function JourneyLine() {
       else element.removeAttribute('data-grown')
     }
 
-    const update = () => {
-      timer = 0
-      lastUpdate = performance.now()
-      const y = first + (finish - first) * clamp(window.scrollY / range) - sheetTop
+    // Distance along the stem, carried on past its end (and before its start) so the tail still eases.
+    const lengthAt = (y: number) => stemAt(samples, 'y', y).length + Math.min(0, y - drawing.start.y) + Math.max(0, y - drawing.end.y)
+    const heightAt = (length: number) => stemAt(samples, 'length', length).y + Math.min(0, length) + Math.max(0, length - total)
+
+    const aim = () => {
+      target = lengthAt(first + (finish - first) * clamp(window.scrollY / range) - sheetTop)
+    }
+
+    const draw = () => {
+      const y = heightAt(length)
+      grownTo.current = y
 
       for (const slice of slices) {
         const height = slice.bottom - slice.top
@@ -472,7 +493,7 @@ export function JourneyLine() {
           ? height + BLOOM_PAD
           : y >= slice.bottom
             ? -BLOOM_PAD
-            : Math.round(slice.bottom - y)
+            : Math.round((slice.bottom - y) * 10) / 10
         const nextClip = `inset(-${BLOOM_PAD}px 0 ${bottomInset}px 0)`
         if (nextClip !== slice.clip) {
           slice.clip = nextClip
@@ -484,8 +505,8 @@ export function JourneyLine() {
         const tipY = Math.max(drawing.start.y, Math.min(drawing.end.y, y))
         const visible = y > drawing.start.y + 8 && y < drawing.end.y - 12
         if (visible) {
-          const x = Math.round(stemX(drawing.samples, tipY) * 10) / 10
-          tip.style.transform = `translate3d(${x}px, ${Math.round(tipY * 10) / 10}px, 0)`
+          const { x } = stemAt(samples, 'length', length)
+          tip.style.transform = `translate3d(${x.toFixed(2)}px, ${tipY.toFixed(2)}px, 0)`
           const layer = drawing.front.some(([top, bottom]) => tipY >= top && tipY < bottom) ? '1' : '-10'
           if (layer !== tipLayer) {
             tipLayer = layer
@@ -515,26 +536,43 @@ export function JourneyLine() {
       }
     }
 
-    const schedule = () => {
-      if (timer) return
-      const remaining = SCROLL_DELAY - (performance.now() - lastUpdate)
-      if (remaining <= 0) {
-        update()
-      } else {
-        timer = window.setTimeout(update, remaining)
+    // A critically damped spring along the stem: it gathers speed, coasts after the scroll stops
+    // and settles without bouncing. The exact solution, so any frame rate moves the same way.
+    const step = (now: number) => {
+      const dt = Math.min(0.05, (now - lastFrame) / 1000)
+      lastFrame = now
+      const offset = length - target
+      const drive = speed + CHASE * offset
+      const decay = Math.exp(-CHASE * dt)
+      length = target + (offset + drive * dt) * decay
+      speed = (speed - CHASE * drive * dt) * decay
+      const settled = Math.abs(length - target) < 0.2 && Math.abs(speed) < 2
+      if (settled) {
+        length = target
+        speed = 0
       }
+      draw()
+      frame = settled ? 0 : requestAnimationFrame(step)
+    }
+
+    const chase = () => {
+      aim()
+      if (frame || length === target) return
+      lastFrame = performance.now()
+      frame = requestAnimationFrame(step)
     }
 
     const onResize = () => {
       measureMetrics()
-      update()
+      chase()
     }
 
     const stop = () => {
-      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('scroll', chase)
       window.removeEventListener('resize', onResize)
-      clearTimeout(timer)
-      timer = 0
+      cancelAnimationFrame(frame)
+      frame = 0
+      speed = 0
     }
 
     const syncMotion = () => {
@@ -559,8 +597,11 @@ export function JourneyLine() {
         return
       }
       measureMetrics()
-      update()
-      window.addEventListener('scroll', schedule, { passive: true })
+      aim()
+      length = grownTo.current === undefined ? target : lengthAt(grownTo.current)
+      draw()
+      chase()
+      window.addEventListener('scroll', chase, { passive: true })
       window.addEventListener('resize', onResize)
     }
 

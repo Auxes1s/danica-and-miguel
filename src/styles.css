@@ -409,35 +409,30 @@ html:not([data-sweep])::view-transition-new(root) {
 
 /* ── Journey vine (components/home/journey-line.tsx & fairy-lights.tsx) ──────────────────── */
 
-.journey-slice {
-  transition: clip-path 380ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
+/* The stem and its tip follow a spring in journey-line.tsx, frame by frame: no transitions here. */
 .journey-tip {
-  transition:
-    transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 220ms ease-out;
+  transition: opacity 220ms ease-out;
   will-change: transform, opacity;
 }
 
 [data-journey-bloom] {
   opacity: 0;
-  transition: opacity 360ms ease-out;
+  transition: opacity 500ms ease-out;
 }
 
 [data-journey-bloom] .journey-leaf {
   scale: 0;
-  transition: scale 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: scale 800ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-journey-bloom] .journey-tendril {
   stroke-dashoffset: 1;
-  transition: stroke-dashoffset 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: stroke-dashoffset 900ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-journey-bloom] .journey-tendril-leaf {
   scale: 0;
-  transition: scale 420ms cubic-bezier(0.22, 1, 0.36, 1) 140ms;
+  transition: scale 700ms cubic-bezier(0.22, 1, 0.36, 1) 260ms;
 }
 
 [data-journey-bloom][data-grown] {
@@ -476,7 +471,6 @@ html:not([data-sweep])::view-transition-new(root) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .journey-slice,
   .journey-tip,
   [data-journey-bloom],
   [data-journey-bloom] .journey-leaf,
