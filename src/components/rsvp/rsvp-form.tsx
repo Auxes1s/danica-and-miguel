@@ -142,8 +142,8 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
       const hungry = party.guests.find((g) => draft.guests[g.id]?.attending === 'yes' && wedding.rsvp.meals && !draft.guests[g.id]?.meal)
       if (hungry) return `Choose a meal for ${hungry.name}.`
       if (party.plusOneAllowed && draft.bringing) {
-        if (!draft.plusOne.name.trim()) return 'Add your guest’s name.'
-        if (wedding.rsvp.meals && !draft.plusOne.meal) return 'Choose a meal for your guest.'
+        if (!draft.plusOne.name.trim()) return 'Add the extra guest’s name.'
+        if (wedding.rsvp.meals && !draft.plusOne.meal) return `Choose a meal for ${draft.plusOne.name.trim()}.`
       }
       return ''
     }
@@ -238,8 +238,8 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
                   )
                 })}
               {party.plusOneAllowed && (
-                <Card title="Bringing a guest?">
-                  <Switch label="Yes, I’m bringing someone" checked={draft.bringing} onChange={(bringing) => set({ bringing })} color={PALETTE.french} theme="light" />
+                <Card title="Is anyone else coming with you?">
+                  <Switch label="Yes, one more guest" checked={draft.bringing} onChange={(bringing) => set({ bringing })} color={PALETTE.french} theme="light" />
                   {draft.bringing && (
                     <>
                       <Field name="plus-one" className="flex flex-col gap-2">
