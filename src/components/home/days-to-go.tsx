@@ -9,9 +9,9 @@ import { CakeTopper } from './cake-topper'
  * The countdown, kept quiet: the couple as a cake-topper pair, and the days left as one small
  * line under them ("204 days to go"), set like the small capitals elsewhere on the site. This is
  * the room they stand in (size and place it with `className`): the two sit in the middle of it,
- * on the page's centre line, and the pair take their size from the room's height (container
- * units, with a share of the screen's height where a browser has none), so they fill it without
- * crowding the date above or the buttons below. `onKiss` is the pair's (see `cake-topper.tsx`).
+ * on the page's centre line, and the pair take their size from the room's height, so they fill
+ * it without crowding the date above or the buttons below. `onKiss` is the pair's (see
+ * `cake-topper.tsx`).
  *
  * The pair are in the prerendered page. The clock is read after mount only, so the prerendered
  * page holds no time and no number; the line keeps its height while it is empty, so nothing moves
@@ -48,11 +48,16 @@ export function DaysToGo({ className = '', onKiss }: { className?: string; onKis
     line = now >= Date.parse(wedding.endsAt) ? 'Just married' : days > 0 ? `${days} ${days === 1 ? 'day' : 'days'} to go` : 'Today is the day'
   }
   return (
-    <div ref={room} className={`flex flex-col items-center justify-center [container-type:size] ${className}`}>
-      {/* They rise in just after the buttons under them (their own `--after`, not the words'). */}
-      <CakeTopper onKiss={onKiss} className="enter h-[clamp(3.25rem,11svh,6.5rem)] shrink-0 [--after:1300ms] supports-[height:1cqh]:h-[clamp(3.25rem,58cqh,7rem)]" />
-      {/* The spacing after the last letter would pull the line off centre: the same again before the first. `--after`, set above, is inherited. */}
-      <p className="mt-2 h-4 shrink-0 pl-[0.28em] text-eyebrow leading-4 font-medium whitespace-nowrap text-ivory uppercase">{shown && <span className="enter inline-block">{line}</span>}</p>
+    <div ref={room} className={`relative ${className}`}>
+      {/* The two of them and the line share the middle of the room: a box placed by insets, which
+          are measured off the room as it was laid out, so the pair's height can be a share of it
+          (the box's height less the line), between a floor and a ceiling. */}
+      <div className="absolute inset-x-0 inset-y-[14%] flex flex-col items-center justify-center">
+        {/* They rise in just after the buttons under them (their own `--after`, not the words'). */}
+        <CakeTopper onKiss={onKiss} className="enter h-[calc(100%-1.5rem)] max-h-30 min-h-13 shrink-0 [--after:1300ms]" />
+        {/* The spacing after the last letter would pull the line off centre: the same again before the first. `--after`, set above, is inherited. */}
+        <p className="mt-2 h-4 shrink-0 pl-[0.28em] text-eyebrow leading-4 font-medium whitespace-nowrap text-ivory uppercase">{shown && <span className="enter inline-block">{line}</span>}</p>
+      </div>
     </div>
   )
 }

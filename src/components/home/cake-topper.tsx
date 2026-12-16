@@ -182,8 +182,8 @@ function useTopper(onKiss: () => void) {
 /**
  * Danica and Miguel as a cake-topper pair: two small figures in the site's own colours (her gown
  * and veil in ivory, his suit in the ink of the type, a little of the fairy lights' gold on each),
- * standing on a sprig of the garland's greenery, with a pool of warm light behind them.
- * `className` sizes and places them: give it a height, and the width follows. They are a toy:
+ * standing on a sprig of the garland's greenery. `className` sizes and places them: give it a
+ * height, and the width follows. They are a toy:
  * drag either one sideways and it leans, let go and it sways back; bring one close and the other
  * leans in; tap them (or press Enter) and they kiss, with a spray of warm sparks and a swell of
  * light. `onKiss` tells the page each time their heads meet.
@@ -208,8 +208,7 @@ export function CakeTopper({ onKiss, className = '', style }: { onKiss?: () => v
       style={{ aspectRatio: `${VIEW.width} / ${VIEW.height}`, ...style }}
       {...handlers}
     >
-      {/* The light they stand in, a little wider than they are; a kiss swells a brighter one where their heads meet. */}
-      <Glow light="warm" strength={0.2} className="top-[48%] left-[52%] h-[112%] w-[104%] -translate-1/2" />
+      {/* A kiss swells a warm light where their heads meet, behind them. */}
       {kisses > 0 && <Glow key={kisses} light="warm" strength={0.5} className="swell size-28 -translate-1/2" style={KISS} />}
       <svg ref={svg} aria-hidden viewBox={`0 0 ${VIEW.width} ${VIEW.height}`} className="pointer-events-none relative block size-full overflow-visible">
         <defs>
