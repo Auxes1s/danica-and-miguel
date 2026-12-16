@@ -21,42 +21,45 @@ export function SaveTheDate() {
         A {formatWeekday(wedding.startsAt)} in <em className="text-ink">{formatMonth(wedding.startsAt)}</em>
       </Heading>
 
-      <figure className="reveal mx-auto mt-9 max-w-[21rem] rounded-[1.75rem] bg-linen px-4 pt-5 pb-4 text-center">
-        <figcaption className="font-serif text-[1.75rem] leading-none text-ink">
-          {formatMonthYear(wedding.startsAt)}
-          <span className="sr-only">: the day is {formatLongDate(wedding.startsAt)}</span>
-        </figcaption>
-        <div aria-hidden className="mt-4 grid grid-cols-7 text-[0.9375rem] text-ink-soft">
-          {WEEKDAYS.map((d, i) => (
-            <span key={i} className="pb-1.5 text-[0.625rem] font-medium tracking-[0.2em] text-olive">
-              {d}
-            </span>
-          ))}
-          {Array.from({ length: blanks }, (_, i) => (
-            <span key={`blank-${i}`} />
-          ))}
-          {Array.from({ length }, (_, i) => i + 1).map((d) =>
-            d === day ? (
-              <span key={d} className="relative flex h-10 items-center justify-center font-serif text-[1.6rem] text-french">
-                {d}
-                <svg viewBox="0 0 48 40" fill="none" className="ink absolute -inset-x-1.5 -inset-y-1 overflow-visible text-french">
-                  <path
-                    pathLength={1}
-                    d="M35 7C27 2 13 3 7 11C1 19 5 31 17 35C29 39 43 33 45 22C47 12 38 5 26 6"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
-            ) : (
-              <span key={d} className="flex h-10 items-center justify-center tabular-nums">
+      {/* Measure the stationary box for the vine, independent of the reveal's translation. */}
+      <div data-journey-calendar className="mx-auto mt-9 max-w-[21rem]">
+        <figure className="reveal rounded-[1.75rem] bg-linen px-4 pt-5 pb-4 text-center">
+          <figcaption className="font-serif text-[1.75rem] leading-none text-ink">
+            {formatMonthYear(wedding.startsAt)}
+            <span className="sr-only">: the day is {formatLongDate(wedding.startsAt)}</span>
+          </figcaption>
+          <div aria-hidden className="mt-4 grid grid-cols-7 text-[0.9375rem] text-ink-soft">
+            {WEEKDAYS.map((d, i) => (
+              <span key={i} className="pb-1.5 text-[0.625rem] font-medium tracking-[0.2em] text-olive">
                 {d}
               </span>
-            ),
-          )}
-        </div>
-      </figure>
+            ))}
+            {Array.from({ length: blanks }, (_, i) => (
+              <span key={`blank-${i}`} />
+            ))}
+            {Array.from({ length }, (_, i) => i + 1).map((d) =>
+              d === day ? (
+                <span key={d} className="relative flex h-10 items-center justify-center font-serif text-[1.6rem] text-french">
+                  {d}
+                  <svg viewBox="0 0 48 40" fill="none" className="ink absolute -inset-x-1.5 -inset-y-1 overflow-visible text-french">
+                    <path
+                      pathLength={1}
+                      d="M35 7C27 2 13 3 7 11C1 19 5 31 17 35C29 39 43 33 45 22C47 12 38 5 26 6"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+              ) : (
+                <span key={d} className="flex h-10 items-center justify-center tabular-nums">
+                  {d}
+                </span>
+              ),
+            )}
+          </div>
+        </figure>
+      </div>
 
       <div className="mt-8 flex justify-center">
         <AddToCalendar />

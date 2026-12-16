@@ -52,14 +52,19 @@ export function PhotoStrip() {
     const reducedMotion = window.matchMedia(REDUCED_MOTION)
     const frames = Array.from(el.querySelectorAll<HTMLElement>('.photo-strip-frame'), (element, i) => ({
       element,
+      index: i,
       stiffness: STIFFNESS[i % STIFFNESS.length],
       angle: 0,
       velocity: 0,
     }))
 
-    let range = el.scrollWidth - el.clientWidth
+    let visible = false
+    let width = el.clientWidth
+    let range = el.scrollWidth - width
     const scrollOffset = () => Math.min(range, Math.max(0, el.scrollLeft))
-    let lastOffset = scrollOffset()
+    let offset = scrollOffset()
+    let lastOffset = offset
+    let active = 0
     let lastTime = 0
     let scrollSpeed = 0
     let frameId = 0
@@ -68,7 +73,7 @@ export function PhotoStrip() {
       cancelAnimationFrame(frameId)
       frameId = 0
       lastTime = 0
-      lastOffset = scrollOffset()
+      lastOffset = offset
       scrollSpeed = 0
       for (const frame of frames) {
         frame.angle = 0
@@ -78,11 +83,10 @@ export function PhotoStrip() {
     }
 
     const sway = (time: number) => {
-      const elapsed = lastTime ? (time - lastTime) / 1000 : 1 / 60
+      const elapsed = lastTime ? Math.max(0.001, (time - lastTime) / 1000) : 1 / 60
       const dt = Math.min(elapsed, 1 / 30)
       lastTime = time
 
-      const offset = scrollOffset()
       const pixelsPerSecond = (offset - lastOffset) / elapsed
       lastOffset = offset
       // Soften quick flings and uneven scroll updates before using them to tug on the pegs.
@@ -96,9 +100,12 @@ export function PhotoStrip() {
       for (const frame of frames) {
         // Damping lets the frame swing past its resting angle and settle.
         const pull = (lean - frame.angle) * frame.stiffness
-        frame.velocity += kick + (pull - 5.7 * frame.velocity) * dt
+        frame.velocity += kick + (pull - 8.5 * frame.velocity) * dt
         frame.angle += frame.velocity * dt
-        frame.element.style.setProperty('--photo-sway', `${frame.angle.toFixed(3)}deg`)
+        // Let the whole string swing, but only paint prints within a viewport of centre.
+        if (Math.abs(frame.index * range / lastPhoto - offset) <= width) {
+          frame.element.style.setProperty('--photo-sway', `${frame.angle.toFixed(2)}deg`)
+        }
         moving ||= Math.abs(frame.angle) > 0.1 || Math.abs(frame.velocity) > 0.6
       }
 
@@ -106,26 +113,42 @@ export function PhotoStrip() {
       else stopSway()
     }
 
-    const syncActive = () => {
-      setActivePhoto(range > 0 ? Math.round(scrollOffset() / range * lastPhoto) : 0)
+    // Read scrollLeft once per scroll, never during the spring's settling frames.
+    const syncOffset = () => {
+      offset = scrollOffset()
+      const next = range > 0 ? Math.round(offset / range * lastPhoto) : 0
+      if (active !== next) {
+        active = next
+        setActivePhoto(next)
+      }
     }
     const onScroll = () => {
-      syncActive()
-      if (!reducedMotion.matches && !frameId) frameId = requestAnimationFrame(sway)
+      syncOffset()
+      if (!visible || reducedMotion.matches || document.hidden) lastOffset = offset
+      else if (!frameId) frameId = requestAnimationFrame(sway)
     }
 
-    syncActive()
+    syncOffset()
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      if (!visible) stopSway()
+    })
+    visibility.observe(el)
     const resize = new ResizeObserver(() => {
-      range = el.scrollWidth - el.clientWidth
+      width = el.clientWidth
+      range = el.scrollWidth - width
+      syncOffset()
       stopSway()
-      syncActive()
     })
     resize.observe(el)
     el.addEventListener('scroll', onScroll, { passive: true })
+    document.addEventListener('visibilitychange', stopSway)
     reducedMotion.addEventListener('change', stopSway)
     return () => {
       resize.disconnect()
+      visibility.disconnect()
       el.removeEventListener('scroll', onScroll)
+      document.removeEventListener('visibilitychange', stopSway)
       reducedMotion.removeEventListener('change', stopSway)
       cancelAnimationFrame(jumpFrame.current)
       stopSway()

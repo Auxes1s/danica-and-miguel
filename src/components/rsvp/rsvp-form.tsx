@@ -9,7 +9,7 @@ import { Checkbox } from '@/components/liquid-glass/controls/Checkbox'
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
-import { pullPage, sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'
+import { pullPage, sweepFrom, sweepPage, warmSweep } from '@/components/liquid-glass/glass-sweep'
 import { wedding } from '@/content/wedding'
 import { formatLongDate, formatShortDate } from '@/lib/format'
 import { PALETTE, SWEEP_COLORS } from '@/lib/palette'
@@ -91,6 +91,9 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
   const [draft, setDraft] = useState(() => draftFrom(lookup))
   const [index, setIndex] = useState(0)
   const [problem, setProblem] = useState('')
+  // The slider locks itself. Keep this review mounted too, so Back can't create a
+  // second, unlocked slider while the first reply is being saved or the wave is running.
+  const [sending, setSending] = useState(false)
   // Each step's question takes the focus as it comes (and when the form opens), so a screen
   // reader reads it and the keyboard goes on from it, not from the buttons at the foot.
   const heading = useRef<HTMLHeadingElement>(null)
@@ -148,12 +151,12 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
   return (
     <div className="flex min-h-svh flex-col">
       <header className="pt-safe flex items-center gap-3 px-5">
-        <GlassButton size="md" material="tinted" aria-label="Close the RSVP" className="w-10 bg-white !px-0 text-ink" onClick={onExit}>
+        <GlassButton size="md" material="tinted" aria-label="Close the RSVP" className="w-10 bg-white !px-0 text-ink" disabled={sending} onClick={onExit}>
           <HugeiconsIcon icon={Cancel01Icon} />
         </GlassButton>
         <p className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{party.label}</p>
       </header>
-      <div className="mt-4 flex gap-1.5 px-5" aria-hidden>
+      <div className="mt-4 flex gap-1.5 px-5 short:mt-2" aria-hidden>
         {steps.map((s, i) => (
           <span key={s} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= at ? 'bg-french' : 'bg-french/15'}`} />
         ))}
@@ -164,14 +167,14 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
 
       {/* Room at its foot for the message over the buttons (up to two lines), so at the end of a
           long step it never covers the last of the step. */}
-      <section key={step} className="enter flex-1 px-5 pt-7 pb-20">
+      <section key={step} className="rsvp-step flex-1 px-5 pt-7 pb-20 short:pt-3 short:pb-16">
         {step === 'attending' && (
           <>
             <StepTitle ref={heading} title="Will you join us?" lead={`${formatLongDate(wedding.startsAt)} · ${wedding.city}`} />
-            <ul className="mt-6 flex flex-col gap-3">
+            <ul className="mt-6 flex flex-col gap-3 short:mt-4">
               {party.guests.map((g) => (
                 <li key={g.id} className="flex items-center justify-between gap-3 rounded-[1.75rem] bg-linen/85 py-3 pr-3 pl-5">
-                  <p className="min-w-0 font-serif text-2xl leading-tight text-ink">{g.name}</p>
+                  <p className="min-w-0 font-serif text-2xl leading-tight wrap-anywhere text-ink">{g.name}</p>
                   <GlassTabs
                     aria-label={`Is ${g.name} coming?`}
                     size="lg"
@@ -201,7 +204,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
                   return (
                     <Card key={g.id} title={g.name}>
                       {wedding.rsvp.meals && (
-                        <GlassSelect label="Meal" placeholder="Choose a meal" value={x.meal} onValueChange={(meal) => setGuest(g.id, { meal })} options={wedding.rsvp.meals} className="w-full" />
+                        <GlassSelect tempo="quick" label="Meal" placeholder="Choose a meal" value={x.meal} onValueChange={(meal) => setGuest(g.id, { meal })} options={wedding.rsvp.meals} className="w-full" />
                       )}
                       <Needs
                         name={g.name}
@@ -238,6 +241,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
                       </Field>
                       {wedding.rsvp.meals && (
                         <GlassSelect
+                          tempo="quick"
                           label="Their meal"
                           placeholder="Choose a meal"
                           value={draft.plusOne.meal}
@@ -328,7 +332,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
       {/* Back, and Continue or the slide that sends the reply, at the foot of the step. In the page,
           not pinned: a pinned bar near the bottom edge makes iOS 26 Safari paint a solid band
           behind its toolbar. */}
-      <footer className="px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
+      <footer className="px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)] short:pb-[max(env(safe-area-inset-bottom),1.5rem)]">
         <div className="relative flex items-center gap-2">
           {/* What stops the guest lies over the room above the buttons: it takes none, so the
               buttons never move under the thumb. */}
@@ -341,11 +345,23 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
               {problem}
             </p>
           )}
-          <GlassButton size="lg" material="tinted" aria-label={at === 0 ? 'Close the RSVP' : 'Back'} className="w-12 shrink-0 bg-white !px-0 text-ink" onClick={back}>
+          <GlassButton size="lg" material="tinted" aria-label={at === 0 ? 'Close the RSVP' : 'Back'} className="w-12 shrink-0 bg-white !px-0 text-ink" disabled={sending} onClick={back}>
             <HugeiconsIcon icon={ArrowLeft02Icon} />
           </GlassButton>
           {step === 'review' ? (
-            <SendSlide code={party.code} reply={reply} onSent={onSent} onError={setProblem} />
+            <SendSlide
+              code={party.code}
+              reply={reply}
+              onSent={onSent}
+              onSending={() => {
+                setProblem('')
+                setSending(true)
+              }}
+              onError={(message) => {
+                setSending(false)
+                setProblem(message)
+              }}
+            />
           ) : (
             <GlassButton size="lg" material="tinted" className="flex-1 bg-french text-ivory" icon={<HugeiconsIcon icon={ArrowRight02Icon} />} onClick={next}>
               Continue
@@ -419,15 +435,30 @@ function notSent(error: unknown) {
  * If it isn't saved, the thumb springs back and `onError` says why, in the step's own message
  * above the buttons (a toast would need a toaster pinned to the screen).
  */
-function SendSlide({ code, reply, onSent, onError }: { code: string; reply: Reply; onSent: (saved: SavedReply) => void; onError: (message: string) => void }) {
+function SendSlide({ code, reply, onSent, onSending, onError }: {
+  code: string
+  reply: Reply
+  onSent: (saved: SavedReply) => void
+  onSending: () => void
+  onError: (message: string) => void
+}) {
   const box = useRef<HTMLDivElement>(null)
   const slider = () => box.current?.querySelector('[role="slider"]') ?? null
   useEffect(() => {
     const control = slider()
-    if (control) return pullPage(control)
+    if (!control) return
+    // Guests can reach the thumb before pullPage's delayed warm-up. Prepare the same
+    // centre-originating wave during idle time as soon as review is on screen.
+    const cancelWarm = warmSweep(control, 'center')
+    const stopPull = pullPage(control, 'center')
+    return () => {
+      cancelWarm()
+      stopPull()
+    }
   }, [])
 
   const send = () => {
+    onSending()
     const result: { saved?: SavedReply } = {}
     const work = rsvpBackend()
       .submit(code, reply)
@@ -438,7 +469,7 @@ function SendSlide({ code, reply, onSent, onError }: { code: string; reply: Repl
       if (result.saved) flushSync(() => onSent(result.saved!))
     }
     const control = slider()
-    if (!control || !sweepPage({ ...sweepFrom(control, 'center'), colors: SWEEP_COLORS, work, change })) work.then(change, () => {})
+    if (!control || !sweepPage({ ...sweepFrom(control, 'center'), colors: SWEEP_COLORS, tune: { gather: 750 }, work, change })) work.then(change, () => {})
     // The slide shows its spinner until the reply is saved, and springs back if it isn't.
     return work
   }

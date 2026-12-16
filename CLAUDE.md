@@ -50,6 +50,9 @@ then the details, then updates. Guests open it on their phones, so design and ch
   keeps replies on the guest's device and is in use. The `supabase` backend calls two
   hardened RPC functions; the Supabase project is not set up yet (deferred).
   `supabase/migrations/` holds the word cloud's tables and its two RPC functions.
+- The RSVP confirmation invites guests to send photos to the couple's private album through a
+  Dropbox File Request. Its upload link lives in `wedding.rsvp.photoRequestUrl`. Clear it to hide
+  the card, or replace it with the link from a new request with a private destination folder.
 
 ## The theme (authoritative)
 

@@ -58,7 +58,7 @@ export function SiteMenu({
   const current = PAGES.find((page) => matchRoute({ to: page.to, fuzzy: page.to !== '/' }))?.to
   const tone = TONES[on]
   return (
-    <GlassDropdownMenu>
+    <GlassDropdownMenu tempo="quick">
       {/* The hairline ring is the look without WebGL2: the kit drops it once the glass draws. */}
       <GlassButtonGroup aria-label="Site" size={size} className={`ring-1 ring-inset ${tone.pill} ${className}`}>
         <GlassDropdownMenuTrigger asChild>

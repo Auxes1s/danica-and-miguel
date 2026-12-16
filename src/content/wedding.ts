@@ -92,6 +92,8 @@ export const wedding = {
     deadline: '2027-05-31T23:59:59+08:00',
     /** Who guests contact when their code doesn't work. */
     help: '[Text or email us: contact to be confirmed]',
+    /** The album's upload-only Dropbox File Request. Clear the link to close the prompt. */
+    photoRequestUrl: 'https://www.dropbox.com/request/s0f1npiyycyxg2wrjgrj',
     /**
      * Choices offered per attending guest. Keep these ids in step with `private.settings.meals`
      * in the Supabase migration: the database only accepts ids listed there. `null`: no meal question.

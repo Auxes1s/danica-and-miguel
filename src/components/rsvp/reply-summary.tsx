@@ -7,7 +7,7 @@ const dietLabels = (values: string[]) => values.map((v) => wedding.rsvp.dietary.
 /** The reply in plain words: who is coming, what they eat, and the rest. */
 export function ReplySummary({ party, reply }: { party: Party; reply: Reply }) {
   return (
-    <dl className="divide-y divide-ink/10 rounded-3xl bg-linen/85 px-5">
+    <dl className="divide-y divide-ink/10 rounded-3xl bg-linen/85 px-5 wrap-anywhere">
       {reply.guests.map((g) => {
         const guest = party.guests.find((p) => p.id === g.guestId)
         const needs = [...dietLabels(g.dietary), g.dietaryNote].filter(Boolean).join(', ')

@@ -8,6 +8,16 @@ const FLOWER_ANCHORS = [
 ]
 const PETAL_ANGLES = [0, 72, 144, 216, 288]
 
+// Pause a whole string between visits, keeping each bulb's place in its cycle.
+function watchLights(element: SVGSVGElement | null) {
+  if (!element) return
+  const visibility = new IntersectionObserver(([entry]) => {
+    element.toggleAttribute('data-lights-paused', !entry.isIntersecting)
+  })
+  visibility.observe(element)
+  return () => visibility.disconnect()
+}
+
 type Point = { x: number; y: number }
 
 function vineArc(start: Point, end: Point, startSlope: number, endSlope: number, index: number) {
@@ -115,7 +125,7 @@ export function FairyLights({
   ))
 
   return (
-    <svg aria-hidden viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" data-journey-garland={vine ? `${vineStart.x / W} ${vineStart.y / H}` : undefined} className={`pointer-events-none absolute overflow-visible ${className}`}>
+    <svg ref={watchLights} aria-hidden viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" data-journey-garland={vine ? `${vineStart.x / W} ${vineStart.y / H}` : undefined} className={`pointer-events-none absolute overflow-visible ${className}`}>
       <defs>
         <radialGradient id={`halo-${id}`}>
           <stop offset="0%" stopColor="#fff4d6" stopOpacity="0.95" />

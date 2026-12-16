@@ -26,6 +26,23 @@ const FIREFLIES = [
 /** Whether the hero's entrance has played in this visit (a page load). */
 let played = false
 
+// Match the 2.5rem overlap of the ivory sheet. Change the overscroll colour
+// and pause the fireflies when the hero crosses the top of the screen.
+function watchHero(hero: HTMLElement | null) {
+  if (!hero) return
+  const html = document.documentElement
+  const visibility = new IntersectionObserver(([entry]) => {
+    hero.toggleAttribute('data-lights-paused', !entry.isIntersecting)
+    if (entry.isIntersecting) html.dataset.top = 'blue'
+    else delete html.dataset.top
+  }, { rootMargin: '-40px 0px 0px' })
+  visibility.observe(hero)
+  return () => {
+    visibility.disconnect()
+    delete html.dataset.top
+  }
+}
+
 /**
  * The first screen: French Blue at dusk, and a garland of greenery hung with fairy lights across
  * the top. The page opens with the lights coming on, one after another along the wire, and the
@@ -47,6 +64,7 @@ export function Hero() {
   }, [])
   return (
     <section
+      ref={watchHero}
       aria-labelledby="names"
       data-again={again ? '' : undefined}
       className="pt-safe relative isolate flex min-h-[calc(100lvh+2.5rem)] flex-col overflow-hidden bg-linear-to-b from-french via-[#0a5f9e] to-french px-6 pb-[calc(100lvh_-_100svh_+_4rem)]"
@@ -74,12 +92,12 @@ export function Hero() {
         count={15}
         sag={0.76}
         wire="rgb(251 248 241 / 0.38)"
-        className="-top-1 -left-[8%] h-28 w-[112%]"
+        className="-top-1 -left-[8%] h-28 w-[112%] short:h-16"
       />
 
       {/* The top is the garland's: the eyebrow starts below it (the menu is in the last row, beside RSVP). */}
-      <p className="enter mt-[calc(3rem+clamp(1.5rem,7svh,3.75rem))] text-center text-eyebrow font-medium text-ivory uppercase [--after:400ms]">Join us for the wedding of</p>
-      <h1 id="names" className="mt-4 text-center font-serif leading-[0.86] tracking-[-0.015em] text-ivory" style={{ fontSize: 'clamp(4rem, min(24vw, 11svh), 8.5rem)' }}>
+      <p className="enter mt-[calc(3rem+clamp(1.5rem,7svh,3.75rem))] text-center text-eyebrow font-medium text-ivory uppercase [--after:400ms] short:mt-10">Join us for the wedding of</p>
+      <h1 id="names" className="mt-4 text-center font-serif leading-[0.86] tracking-[-0.015em] text-ivory short:mt-3 short:flex short:items-center short:justify-center short:gap-3" style={{ fontSize: 'clamp(4rem, min(24vw, 11svh), 8.5rem)' }}>
         <Letters text={first} delay={450} step={42} className="block" />
         <span className="sr-only"> and </span>
         <span aria-hidden className="letter block py-1 text-[0.5em] leading-none text-glow italic" style={{ '--d': '700ms' } as CSSProperties}>
@@ -88,7 +106,7 @@ export function Hero() {
         <Letters text={second} delay={750} step={42} className="block" />
       </h1>
 
-      <div className="mt-7 flex flex-col items-center gap-3 text-center">
+      <div className="mt-[clamp(1rem,calc(5svh-0.75rem),1.75rem)] flex flex-col items-center gap-3 text-center short:mt-3 short:gap-2">
         <span aria-hidden className="draw pointer-events-none relative h-px w-24 [--after:1000ms]">
           <img src={invitationFlourish} alt="" className="absolute inset-x-0 top-1/2 w-full -translate-y-1/2" />
         </span>
@@ -97,7 +115,7 @@ export function Hero() {
       </div>
 
       {/* The days left, faint, in the room between the date and the RSVP (held from the first paint). */}
-      <DaysToGo className="min-h-[clamp(5rem,16svh,9rem)] flex-1" />
+      <DaysToGo className="min-h-[clamp(5rem,16svh,9rem)] flex-1 short:min-h-20" />
 
       {/* The glass buttons rise in: let the glass follow them while they move. The menu sits beside
           RSVP, in thumb reach and clear of the lights, and its list swells upwards. */}

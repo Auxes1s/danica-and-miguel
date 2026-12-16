@@ -78,7 +78,7 @@ export function FindInvitation({ onFind, initialError, opening }: { onFind: (cod
   return (
     <>
       <form
-        className="enter mt-10 flex flex-col gap-4 [--i:3]"
+        className="rsvp-step mt-10 flex flex-col gap-4 short:mt-4"
         onSubmit={(event) => {
           event.preventDefault()
           void find(code)
@@ -126,7 +126,7 @@ export function FindInvitation({ onFind, initialError, opening }: { onFind: (cod
           className="mt-12 flex flex-col gap-4 transition-[translate] duration-[250ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none"
           style={drop ? { translate: `0 ${drop}px` } : undefined}
         >
-          <GlassButton type="submit" size="lg" material="tinted" className="bg-french text-ivory">
+          <GlassButton type="submit" size="lg" material="tinted" tempo="quick" className="bg-french text-ivory">
             {waiting ? 'Finding your invitation…' : 'Find my invitation'}
           </GlassButton>
           <p className="px-1 text-sm text-ink-soft">

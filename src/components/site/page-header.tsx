@@ -24,10 +24,10 @@ export function PageHeader({ eyebrow, title, lead, focusTitle = false, children 
         </p>
         <SiteMenu />
       </div>
-      <h1 ref={heading} tabIndex={focusTitle ? -1 : undefined} className="enter mt-3 font-serif text-display text-french outline-none [--i:1]">
+      <h1 ref={heading} tabIndex={focusTitle ? -1 : undefined} className="enter mt-3 font-serif text-display text-french outline-none [--i:1] short:mt-1 short:text-title">
         {title}
       </h1>
-      {lead && <p className="enter mt-3 max-w-[34ch] text-lead text-ink-soft [--i:2]">{lead}</p>}
+      {lead && <p className="enter mt-3 max-w-[34ch] text-lead text-ink-soft [--i:2] short:mt-1 short:max-w-none short:text-base">{lead}</p>}
       {children}
     </header>
   )

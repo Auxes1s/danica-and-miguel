@@ -32,8 +32,8 @@ type Layout = {
 const LEAF = 'M0 0C4-8 15-10 25-3C18 4 8 5 0 0Z'
 const SPARK = 'M0-11Q1-1 9 0Q1 1 0 11Q-1 1-9 0Q-1-1 0-11Z'
 const GARLAND_GROWTH = 76
-// How eagerly the vine chases the scroll, per second: lower trails further behind and coasts longer.
-const CHASE = 4.6
+// About 80ms behind a steady drag. Bound the trail on flings so the tip stays in view.
+const CHASE = 26
 const SAMPLES = 24
 // The handles of the long S under the word cloud: longer rounds its two bends.
 const SWEEP = 0.78
@@ -382,8 +382,7 @@ export function JourneyLine() {
     const dress = section('dress-code')
     const place = section('the-place')
     const closing = section('closing')
-    const saveTheDate = section('save-the-date')
-    const calendar = saveTheDate?.querySelector<HTMLElement>('figure') ?? sheet.querySelector<HTMLElement>('.wedding-calendar')
+    const calendar = sheet.querySelector<HTMLElement>('[data-journey-calendar]')
     const arch = place?.querySelector('figure')
     const lights = (element: HTMLElement | undefined | null) => element?.querySelector<SVGSVGElement>('[data-journey-garland]')
     const wordsLights = lights(words)
@@ -438,12 +437,12 @@ export function JourneyLine() {
     const blooms = Array.from(sheet.querySelectorAll<SVGElement>('[data-journey-bloom]'), (element) => ({
       element,
       y: Number(element.dataset.journeyBloom),
-      grown: false,
+      grown: element.hasAttribute('data-grown'),
     }))
     const garlands = drawing.garlands.map((garland) => ({
       element: garland.element,
       y: garland.y,
-      grown: false,
+      grown: garland.element.hasAttribute('data-grown'),
     }))
 
     let sheetTop = 0
@@ -452,18 +451,22 @@ export function JourneyLine() {
     let range = 1
     let frame = 0
     let lastFrame = 0
+    let resizing = false
+    let scrolled = false
+    let maxTrail = 0
     let target = 0
     let length = 0
     let speed = 0
     const { samples } = drawing
     const total = samples[samples.length - 1].length
-    let tipVisible = false
+    let tipVisible = tip?.style.opacity === '1'
     let tipLayer = ''
 
     const measureMetrics = () => {
       const { scrollY, innerHeight } = window
       sheetTop = sheet.getBoundingClientRect().top + scrollY
       first = innerHeight * 0.78
+      maxTrail = Math.min(120, innerHeight * 0.15)
       finish = sheetTop + drawing.end.y + GARLAND_GROWTH
       // Finish while the final light is in view, including on short screens and at large text sizes.
       const maxScroll = document.documentElement.scrollHeight - innerHeight
@@ -539,14 +542,19 @@ export function JourneyLine() {
     // A critically damped spring along the stem: it gathers speed, coasts after the scroll stops
     // and settles without bouncing. The exact solution, so any frame rate moves the same way.
     const step = (now: number) => {
-      const dt = Math.min(0.05, (now - lastFrame) / 1000)
+      // Coalesce scroll and browser bar resize events. Read before drawing, and
+      // leave layout alone while the spring coasts to its last target.
+      if (resizing) measureMetrics()
+      if (scrolled || resizing) aim()
+      resizing = scrolled = false
+      const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 1 / 60
       lastFrame = now
-      const offset = length - target
+      const offset = Math.max(-maxTrail, Math.min(maxTrail, length - target))
       const drive = speed + CHASE * offset
       const decay = Math.exp(-CHASE * dt)
       length = target + (offset + drive * dt) * decay
       speed = (speed - CHASE * drive * dt) * decay
-      const settled = Math.abs(length - target) < 0.2 && Math.abs(speed) < 2
+      const settled = (length <= 0 && target <= 0) || (Math.abs(length - target) < 0.2 && Math.abs(speed) < 2)
       if (settled) {
         length = target
         speed = 0
@@ -556,14 +564,14 @@ export function JourneyLine() {
     }
 
     const chase = () => {
-      aim()
-      if (frame || length === target) return
-      lastFrame = performance.now()
+      scrolled = true
+      if (frame) return
+      lastFrame = 0
       frame = requestAnimationFrame(step)
     }
 
     const onResize = () => {
-      measureMetrics()
+      resizing = true
       chase()
     }
 
@@ -578,6 +586,7 @@ export function JourneyLine() {
     const syncMotion = () => {
       stop()
       if (motion.matches) {
+        grownTo.current = undefined
         for (const slice of slices) {
           slice.clip = 'none'
           slice.element.style.clipPath = 'none'
@@ -600,7 +609,7 @@ export function JourneyLine() {
       aim()
       length = grownTo.current === undefined ? target : lengthAt(grownTo.current)
       draw()
-      chase()
+      if (length !== target) chase()
       window.addEventListener('scroll', chase, { passive: true })
       window.addEventListener('resize', onResize)
     }

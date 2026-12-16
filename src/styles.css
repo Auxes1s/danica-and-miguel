@@ -7,6 +7,9 @@
    ties to the OS by default: bind it to an attribute the site controls (<html data-theme="light">,
    __root.tsx) so every guest sees the same thing, whatever their phone is set to. */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+/* One full column, but little height. A portrait phone opening its keyboard
+   should keep the same layout. */
+@custom-variant short (@media (min-width: 30rem) and (max-height: 30rem));
 
 @theme {
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -54,7 +57,7 @@
   }
   /* An ivory page, with no theme-color: Safari's bars stay translucent and the page scrolls
      under them. While the home hero is on screen the page behind is French Blue
-     (data-top="blue", see Home), so pulling down past the top shows blue above the hero, not a
+     (data-top="blue", see Hero), so pulling down past the top shows blue above the hero, not a
      white gap under the status bar. */
   html {
     background: var(--color-ivory);
@@ -63,7 +66,7 @@
        would zoom out to fit, and anything fixed would slide off the bottom). `clip` makes no
        scroll container, so sticky elements keep working. */
     overflow-x: clip;
-    scroll-padding-top: 1.5rem;
+    scroll-padding-block: 1.5rem;
   }
   html[data-top='blue'],
   html[data-top='blue'] body {
@@ -126,6 +129,12 @@
   from {
     opacity: 0;
   }
+}
+
+/* The guest is already reaching for the next control. Keep its glass and hit area
+   stationary, including during the hand-off from the confirmation wave. */
+.rsvp-step {
+  animation: fade 220ms var(--ease-out) both;
 }
 
 /* A letter of the names: out of a soft blur, one after another (`--d`). */
@@ -216,6 +225,10 @@ html:not([data-sweep])::view-transition-new(root) {
   from {
     opacity: 0.55;
   }
+}
+
+[data-lights-paused] :is(.twinkle, .twinkle-core) {
+  animation-play-state: paused;
 }
 
 /* A fairy light switching on, `--on` after the page opens (opacity only, so it is the same
