@@ -97,12 +97,13 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
       <main className="relative isolate min-h-dvh overflow-hidden">
         <RsvpScene />
         <PageHeader
+          lights={false}
           focusTitle
           eyebrow={view.fresh ? 'Reply sent' : 'Your reply'}
           title={
             anyone ? (
               <>
-                See you <em className="text-french">there!</em>
+                See you <em className="text-ink">there!</em>
               </>
             ) : (
               'We’ll miss you'
@@ -134,7 +135,7 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
   return (
     <main className="relative isolate min-h-dvh overflow-hidden">
       <RsvpScene />
-      <PageHeader eyebrow="RSVP" title="Kindly reply" lead={`For everyone on your invitation, by ${formatLongDate(wedding.rsvp.deadline)}.`} />
+      <PageHeader lights={false} eyebrow="RSVP" title="Kindly reply" lead={`For everyone on your invitation, by ${formatLongDate(wedding.rsvp.deadline)}.`} />
       <div className="px-5">
         <FindInvitation key={view.error ?? 'find'} onFind={open} initialError={view.error} opening={view.opening} />
       </div>

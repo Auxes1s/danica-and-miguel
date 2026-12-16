@@ -346,7 +346,7 @@ export function Thumb({ photo, className = '' }: { photo: HungPhoto; className?:
 /** The line's panel: linen, like the RSVP's other cards, with the stage in it. */
 export function PhotoCard({ line, className = '' }: { line: PhotoLine; className?: string }) {
   return (
-    <div className={`relative isolate overflow-hidden rounded-[1.75rem] bg-linen/85 px-5 pt-3 pb-4 ${className}`}>
+    <div className={`relative isolate overflow-hidden rounded-3xl bg-linen/85 px-5 pt-3 pb-4 ${className}`}>
       <PhotoStage line={line} />
     </div>
   )
@@ -377,7 +377,7 @@ export function PhotoSection({ code }: { code: string }) {
   }, [picked])
   return (
     <section id="send-photos" aria-labelledby="rsvp-photos" className="scroll-mt-6">
-      <h2 id="rsvp-photos" className="px-1 font-serif text-3xl leading-tight text-ink">
+      <h2 id="rsvp-photos" className="px-1 font-serif text-3xl leading-tight text-french">
         {some ? (line.hung.length > 1 ? 'Your photos on our line' : 'Your photo on our line') : 'A photo with us?'}
       </h2>
       {line.view !== 'hung' && <p className="mt-1.5 px-1 text-ink-soft">{line.prompt?.ask ?? wedding.rsvp.photoPrompts[0]?.ask}</p>}

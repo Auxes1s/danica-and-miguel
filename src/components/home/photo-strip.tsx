@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 
-import { Glow } from '@/components/site/glow'
 import { EmptyPicture, Peg, Print, TwineCord, TwinePin } from '@/components/site/twine'
 import { wedding } from '@/content/wedding'
 import { hungPhotos, photosBackend, type HungPhoto, type WallPhoto } from '@/lib/photos'
@@ -245,8 +244,6 @@ export function PhotoStrip() {
         className="photo-strip reveal relative isolate mx-4 mt-8 overflow-clip rounded-t-[50%_3.75rem] rounded-b-[2rem] bg-linear-to-b from-mist/75 via-ivory to-linen pt-7 pb-3 ring-1 ring-gold/30 ring-inset"
         style={{ '--photo-step': `${STEP}cqw` } as CSSProperties}
       >
-        <Glow light="warm" strength={0.34} className="-top-20 -left-20 -z-10 size-72" />
-        <Glow light="sage" strength={0.32} className="-right-16 -bottom-18 -z-10 size-64" />
         <div
           ref={scroller}
           id="engagement-photo-strip"

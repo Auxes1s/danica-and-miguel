@@ -192,7 +192,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
             <StepTitle ref={heading} title="Will you join us?" lead={`${formatLongDate(wedding.startsAt)} · ${wedding.city}`} />
             <ul className="mt-6 flex flex-col gap-3 short:mt-4">
               {party.guests.map((g) => (
-                <li key={g.id} className="flex items-center justify-between gap-3 rounded-[1.75rem] bg-linen/85 py-3 pr-3 pl-5">
+                <li key={g.id} className="flex items-center justify-between gap-3 rounded-3xl bg-linen/85 py-3 pr-3 pl-5">
                   <p className="min-w-0 font-serif text-2xl leading-tight wrap-anywhere text-ink">{g.name}</p>
                   <GlassTabs
                     aria-label={`Is ${g.name} coming?`}
@@ -416,7 +416,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
 function StepTitle({ title, lead, ref }: { title: string; lead?: string; ref?: Ref<HTMLHeadingElement> }) {
   return (
     <>
-      <h1 ref={ref} tabIndex={-1} className="font-serif text-title text-ink outline-none">
+      <h1 ref={ref} tabIndex={-1} className="font-serif text-title text-french outline-none">
         {title}
       </h1>
       {lead && <p className="mt-2 text-ink-soft">{lead}</p>}
@@ -427,7 +427,7 @@ function StepTitle({ title, lead, ref }: { title: string; lead?: string; ref?: R
 /** A plain panel of its own: glass is for the controls in it, never the panel. */
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-4 rounded-[1.75rem] bg-linen/85 p-5">
+    <div className="flex flex-col gap-4 rounded-3xl bg-linen/85 p-5">
       <p className="font-serif text-2xl leading-tight text-ink">{title}</p>
       {children}
     </div>

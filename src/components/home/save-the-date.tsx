@@ -23,7 +23,7 @@ export function SaveTheDate() {
 
       {/* Measure the stationary box for the vine, independent of the reveal's translation. */}
       <div data-journey-calendar className="mx-auto mt-9 max-w-[21rem]">
-        <figure className="reveal rounded-[1.75rem] bg-linen px-4 pt-5 pb-4 text-center">
+        <figure className="reveal rounded-3xl bg-linen px-4 pt-5 pb-4 text-center">
           <figcaption className="font-serif text-[1.75rem] leading-none text-ink">
             {formatMonthYear(wedding.startsAt)}
             <span className="sr-only">: the day is {formatLongDate(wedding.startsAt)}</span>

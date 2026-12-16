@@ -5,9 +5,10 @@ import { useState, type ReactNode } from 'react'
 
 import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
 import { GlassAccordion, GlassAccordionContent, GlassAccordionItem, GlassAccordionTrigger } from '@/components/liquid-glass/glass-accordion'
-import { Glow } from '@/components/site/glow'
 import { PageHeader } from '@/components/site/page-header'
 import { useMounted } from '@/components/site/use-mounted'
+import { VineRail } from '@/components/site/vine-rail'
+import { WildflowerSprig } from '@/components/site/wildflower-sprig'
 import { venueById, wedding } from '@/content/wedding'
 import { formatDayMonth, formatTime } from '@/lib/format'
 import { mapsUrl } from '@/lib/calendar'
@@ -65,24 +66,27 @@ function MapsButton({ query, label }: { query: string; label: string }) {
   )
 }
 
-/** The day, always visible: content everyone needs is never hidden behind a press. */
+/**
+ * The day, always visible: content everyone needs is never hidden behind a press. The events hang
+ * on the home page's vine, a leafy bud beside each one.
+ */
 function Schedule() {
   return (
     <section aria-label="Schedule">
-      <ol className="relative flex flex-col gap-8 border-l border-french/25 pl-6">
-        {wedding.schedule.map((item) => {
+      <ol className="flex flex-col gap-8 pl-7">
+        {wedding.schedule.map((item, i) => {
           const venue = venueById(item.venueId)
           return (
             <li key={item.id} className="relative">
-              <span aria-hidden className="absolute top-1.5 -left-[1.95rem] size-3.5 rounded-full border-[3px] border-ivory bg-french" />
-              <p className="text-eyebrow font-medium text-ink-soft uppercase">
+              <VineRail index={i} last={i === wedding.schedule.length - 1} />
+              <p className="text-eyebrow font-medium text-olive uppercase">
                 {formatDayMonth(item.startsAt)} · <time dateTime={item.startsAt}>{formatTime(item.startsAt)}</time>
               </p>
               <h2 className="mt-1 font-serif text-3xl leading-tight text-ink">{item.title}</h2>
               <p className="mt-2 text-ink-soft">{item.description}</p>
               {item.attire && <p className="mt-2 text-sm font-medium text-ink">Attire: {item.attire}</p>}
               {venue && (
-                <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-linen p-3 pl-4">
+                <div className="mt-4 flex items-center justify-between gap-3 rounded-3xl bg-linen p-3 pl-4">
                   <div className="min-w-0">
                     <p className="flex items-start gap-1.5 font-medium text-ink">
                       <HugeiconsIcon icon={Location01Icon} className="mt-1 size-4 shrink-0" />
@@ -120,7 +124,7 @@ function Travel() {
   return (
     <div className="flex flex-col gap-10">
       <section aria-labelledby="t-venues">
-        <h2 id="t-venues" className="font-serif text-title text-ink">
+        <h2 id="t-venues" className="font-serif text-title text-french">
           The venues
         </h2>
         <div className="mt-4 flex flex-col gap-3">
@@ -137,7 +141,7 @@ function Travel() {
         </div>
       </section>
       <section aria-labelledby="t-arrive">
-        <h2 id="t-arrive" className="font-serif text-title text-ink">
+        <h2 id="t-arrive" className="font-serif text-title text-french">
           Getting there
         </h2>
         <div className="mt-2">
@@ -152,7 +156,7 @@ function Travel() {
         </div>
       </section>
       <section aria-labelledby="t-stay">
-        <h2 id="t-stay" className="font-serif text-title text-ink">
+        <h2 id="t-stay" className="font-serif text-title text-french">
           Where to stay
         </h2>
         <div className="mt-2">
@@ -172,8 +176,8 @@ function Attire() {
   const { attire } = wedding
   return (
     <section aria-labelledby="a-code">
-      <p className="text-eyebrow font-medium text-ink-soft uppercase">Dress code</p>
-      <h2 id="a-code" className="mt-1 font-serif text-display text-ink">
+      <p className="text-eyebrow font-medium text-olive uppercase">Dress code</p>
+      <h2 id="a-code" className="mt-1 font-serif text-display text-french">
         {attire.code}
       </h2>
       <p className="mt-3 text-lead text-ink-soft">{attire.description}</p>
@@ -206,13 +210,17 @@ function Attire() {
   )
 }
 
-/** Questions and answers: a block of glass tiles that part to let one open, over colour. */
+/**
+ * Questions and answers: a block of glass tiles that part to let one open, over linen with
+ * wildflowers pressed under them (glass needs something to frost and bend; unflipped images,
+ * which it can see).
+ */
 function Faq() {
   return (
     <section aria-label="Questions">
       <div className="relative isolate overflow-hidden rounded-[2rem] bg-linen px-3 py-6">
-        <Glow light="warm" strength={0.45} className="-top-32 -right-32 -z-10 size-96" />
-        <Glow light="sky" strength={0.35} className="-bottom-40 -left-32 -z-10 size-[26rem]" />
+        <WildflowerSprig width={112} className="-top-8 right-2 -z-10 opacity-70" />
+        <WildflowerSprig width={96} className="-bottom-12 left-1 -z-10 opacity-60" />
         <GlassAccordion variant="tiles" className="w-full">
           {wedding.faq.map((item) => (
             <GlassAccordionItem key={item.id} value={item.id}>

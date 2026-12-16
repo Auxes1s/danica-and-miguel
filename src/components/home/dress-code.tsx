@@ -2,7 +2,6 @@ import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Link } from '@tanstack/react-router'
 
-import { Glow } from '@/components/site/glow'
 import { wedding } from '@/content/wedding'
 
 /**
@@ -15,9 +14,6 @@ export function DressCode() {
   const { attire } = wedding
   return (
     <section aria-labelledby="dress-code" className="relative isolate mx-4 mt-20 overflow-clip rounded-[2rem] bg-french px-6 pt-14 pb-10 text-center">
-      {/* Soft light pooling in the lower corners, clear of the small text. */}
-      <Glow light="sky" strength={0.34} className="-right-40 -bottom-40 -z-10 size-80" />
-      <Glow light="warm" strength={0.18} className="-bottom-40 -left-40 -z-10 size-80" />
       <div className="reveal">
         <p className="text-eyebrow font-medium text-ivory uppercase">Dress code</p>
         <h2 id="dress-code" className="mt-3 font-serif text-display text-ivory">

@@ -35,6 +35,14 @@
   --color-champagne: #f5deb2; /* warm highlights on the twine and ornaments */
   --color-gold: #aa8656; /* twine and fine rules on ivory */
 
+  /* The glass kit writes its text in Tailwind's neutral greys (near-black, and two mid greys).
+     The kit's files are never edited, so its greys are given the site's ink here: every glass
+     control, tab, tile and toast then reads in the same blue ink as the page. Nothing else on
+     the site uses the neutral scale. */
+  --color-neutral-900: #16324f; /* = ink */
+  --color-neutral-600: #546a80; /* = ink-soft */
+  --color-neutral-500: #546a80; /* = ink-soft */
+
   --text-eyebrow: 0.6875rem;
   --text-eyebrow--line-height: 1.4;
   --text-eyebrow--letter-spacing: 0.28em;
@@ -169,6 +177,24 @@
 @keyframes draw {
   from {
     scale: 0 1;
+    opacity: 0;
+  }
+}
+
+/* A stretch of vine growing down from its bud (VineRail): one after another (`--i`), after
+   `--after`. Scaled, not dashed: the stem is stretched to its item's height. */
+@utility sprout {
+  transform-origin: top;
+  animation: sprout 0.9s var(--ease-soft) both;
+  animation-delay: calc(var(--i, 0) * 220ms + var(--after, 0ms));
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: fade;
+    animation-delay: 0ms;
+  }
+}
+@keyframes sprout {
+  from {
+    scale: 1 0;
     opacity: 0;
   }
 }

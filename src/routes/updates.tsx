@@ -34,8 +34,8 @@ function Updates() {
       <ol className="mt-8 flex flex-col gap-4 px-5">
         {sortedUpdates().map((update, i) => (
           <li key={update.id} className="enter relative" style={{ '--i': i + 3 } as React.CSSProperties}>
-            <article className="rounded-[1.75rem] bg-linen p-5">
-              <p className="text-eyebrow font-medium text-ink-soft uppercase">
+            <article className="rounded-3xl bg-linen p-5">
+              <p className="text-eyebrow font-medium text-olive uppercase">
                 {update.pinned ? 'Pinned · ' : ''}
                 {update.tag} · <time dateTime={update.publishedAt}>{mounted ? formatAgo(update.publishedAt) : formatShortDate(update.publishedAt)}</time>
               </p>

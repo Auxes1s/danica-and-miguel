@@ -100,6 +100,29 @@ then the details, then updates. Guests open it on their phones, so design and ch
 - **Tokens:** `--color-*` in `src/styles.css`, with hex copies in `src/lib/palette.ts`.
 - **Fonts:** Instrument Serif for display, Geist for everything else.
 
+## One look, on every page
+
+The home page sets the look (a garden at dusk); the inner pages wear the same one.
+
+- **The garden everywhere.** Every page hangs a string of fairy lights at its top: `PageHeader`
+  hangs it on the inner pages (`lights={false}` where the page hangs its own, as the RSVP's
+  scene does) and the 404 hangs its own. A list of events grows on the vine
+  (`site/vine-rail.tsx`, the Details schedule): the home page's vine, drawn again.
+- **Backdrops.** Four only: ivory paper (the page), linen paper (panels and cards), French Blue
+  (dusk panels) and photographs. No pools of colour on paper. `Glow` is for light that has a
+  source: behind a string of lights at dusk (hero, closing) or a moment (the kiss). Glass on a
+  flat panel is `material="tinted"` with `bg-white`, or is given the garden to bend (lights,
+  wildflowers, text).
+- **Headings.** The title of a page or a section is French Blue, its italic word in ink (on
+  French Blue: ivory, the italic in the warm glow). The name of a thing inside a section (an
+  event, a venue, a post, a guest) is ink. Every eyebrow on paper is olive.
+- **Text is ink, never black or grey.** The kit writes in Tailwind's neutral greys; `styles.css`
+  maps those to ink and ink-soft (`@theme`), so the kit's files stay untouched.
+- **Corners.** Panels `rounded-[2rem]`, cards and rows `rounded-3xl`, speech bubbles
+  `rounded-[1.125rem]`; glass controls keep the kit's own.
+- **Colours.** The `--color-*` tokens only, apart from drawn objects (bulbs, twine, pegs,
+  prints) and the stand-ins for photographs.
+
 ## Rules
 
 - **Phone first.** Check every visual change with `scripts/shot.mjs` at 390×844. Desktop shows

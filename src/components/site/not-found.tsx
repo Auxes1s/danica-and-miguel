@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 
 import { GlassButton } from '@/components/liquid-glass'
 
-import { Glow } from './glow'
+import { FairyLights } from './fairy-lights'
 import { useMounted } from './use-mounted'
 import { WildflowerSprig } from './wildflower-sprig'
 
@@ -15,12 +15,11 @@ export function NotFound() {
   if (!mounted) return null
   return (
     <main className="relative isolate flex min-h-dvh flex-col justify-center overflow-hidden px-5">
-      <Glow light="sky" strength={0.45} className="-top-40 -right-40 -z-10 size-[30rem]" />
-      <Glow light="sage" strength={0.5} className="-bottom-40 -left-48 -z-10 size-[30rem]" />
+      <FairyLights hanging className="-top-1 -left-4 -z-10 h-20 w-[calc(100%+2rem)]" sag={0.45} count={15} />
       <WildflowerSprig width={96} className="-right-4 bottom-12 -z-10 -scale-x-100 opacity-65" />
-      <p className="text-eyebrow font-medium text-ink-soft uppercase">Page not found</p>
-      <h1 className="mt-3 font-serif text-display text-ink">
-        Wrong <em className="text-french">turn.</em>
+      <p className="text-eyebrow font-medium text-olive uppercase">Page not found</p>
+      <h1 className="mt-3 font-serif text-display text-french">
+        Wrong <em className="text-ink">turn.</em>
       </h1>
       <p className="mt-3 max-w-[30ch] text-lead text-ink-soft">This page doesn’t exist, but the party does.</p>
       <div className="mt-8">

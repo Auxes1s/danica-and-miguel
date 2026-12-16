@@ -5,7 +5,6 @@ import { GlassButton, GlassTabs } from '@/components/liquid-glass'
 import { GlassInput, GlassInputError } from '@/components/liquid-glass/glass-input'
 import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { FairyLights } from '@/components/site/fairy-lights'
-import { Glow } from '@/components/site/glow'
 import { Letters } from '@/components/site/letters'
 import { Sparks as SparkSpray } from '@/components/site/sparks'
 import { useMounted } from '@/components/site/use-mounted'
@@ -48,11 +47,11 @@ function Sparks() {
       <SparkSpray />
       <span className="absolute -top-12" style={{ transform: 'translateX(-50%)' }}>
         <span className="rise block rounded-full bg-ivory px-2.5 py-1 font-sans text-[13px] font-semibold whitespace-nowrap text-french not-italic shadow-[0_4px_12px_-4px_rgb(22_50_79/0.35)]">
-          +1 <span className="text-[#e0707f]">♥</span>
+          +1 <span className="text-gold">♥</span>
         </span>
       </span>
       {[-26, 24, 2].map((dx, i) => (
-        <span key={i} className="rise absolute -top-4 text-[15px] text-[#e0707f] not-italic" style={{ left: `${dx}px`, animationDelay: `${120 + i * 110}ms` }}>
+        <span key={i} className="rise absolute -top-4 text-[15px] text-gold not-italic" style={{ left: `${dx}px`, animationDelay: `${120 + i * 110}ms` }}>
           ♥
         </span>
       ))}
@@ -217,7 +216,7 @@ function Cloud({ prompt, words, mine, fresh, onPick }: { prompt: WordPrompt; wor
                 {display(w.text, prompt)}
               </span>
               {isMine && (
-                <span aria-hidden className="cheer absolute -top-2.5 -right-2.5 grid size-5 place-items-center rounded-full bg-ivory text-[11px] text-[#e0707f] not-italic shadow-[0_2px_6px_rgb(22_50_79/0.25)]">
+                <span aria-hidden className="cheer absolute -top-2.5 -right-2.5 grid size-5 place-items-center rounded-full bg-ivory text-[11px] text-gold not-italic shadow-[0_2px_6px_rgb(22_50_79/0.25)]">
                   ♥
                 </span>
               )}
@@ -230,20 +229,6 @@ function Cloud({ prompt, words, mine, fresh, onPick }: { prompt: WordPrompt; wor
   )
 }
 
-/**
- * Pools of warm light, pale French Blue and sage behind the glass tabs and field.
- */
-function Backdrop() {
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-      <Glow light="warm" strength={0.7} className="top-[12rem] -left-16 size-60" />
-      <Glow light="sky" strength={0.9} className="top-[19rem] -right-20 size-72" />
-      <Glow light="warm" strength={0.5} className="top-[30rem] left-[30%] size-52" />
-      <Glow light="sage" strength={0.45} className="bottom-6 -left-12 size-56" />
-      <Glow light="sky" strength={0.6} className="-right-10 bottom-0 size-48" />
-    </div>
-  )
-}
 
 /**
  * "In a word": a question at a time (tabs), the cloud of what guests answered, and a field to
@@ -334,9 +319,8 @@ export function WordCloud() {
       aria-labelledby="in-a-word"
       // Without the preview's note under the form, its room stays: the field's message shows
       // there, inside the card (it would be clipped by the card's edge otherwise).
-      className={`relative isolate mx-4 mt-20 overflow-clip rounded-[2rem] bg-[linear-gradient(180deg,#e4eff9_0%,#f3f6f4_46%,#f2ece0_100%)] px-5 pt-20 ${backend.kind === 'demo' ? 'pb-7' : 'pb-[4.5rem]'}`}
+      className={`relative isolate mx-4 mt-20 overflow-clip rounded-[2rem] bg-linen px-5 pt-20 ${backend.kind === 'demo' ? 'pb-7' : 'pb-[4.5rem]'}`}
     >
-      <Backdrop />
       <FairyLights vine="left" className="top-0 -left-4 h-20 w-[calc(100%+2rem)]" sag={0.5} count={11} />
       <Heading id="in-a-word" eyebrow="Over to you">
         Say it in a <em className="text-ink">word</em>
@@ -412,9 +396,11 @@ export function WordCloud() {
               its width to wrap in (the row shakes together). */}
           <Field name="word" invalid={!!error} className="relative flex items-start gap-2">
             <div className="min-w-0 flex-1">
+              {/* Tinted white, like the answer buttons: the panel is flat linen, and clear glass
+                  with nothing to bend reads as a grey pill. */}
               <GlassInput
                 size="lg"
-                tint={0.6}
+                material="tinted"
                 aria-label={prompt.ask}
                 autoComplete="off"
                 autoCorrect="on"
@@ -428,7 +414,7 @@ export function WordCloud() {
                   setDraft(next)
                   if (error) setError('')
                 }}
-                className="w-full"
+                className="w-full bg-white"
               />
             </div>
             <GlassButton type="submit" size="lg" material="tinted" disabled={busy} className="shrink-0 bg-french text-ivory">
