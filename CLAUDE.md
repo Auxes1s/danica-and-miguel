@@ -56,7 +56,9 @@ then the details, then updates. Guests open it on their phones, so design and ch
   Dropbox File Request. Its upload link lives in `wedding.rsvp.photoRequestUrl`. Clear it to hide
   the card, or replace it with the link from a new request with a private destination folder.
   The card pegs an empty print captioned with the guests' first names ("Riley + us"); tapping
-  "Sent" after Dropbox fills it and lights the string. The site only remembers that tap, on the
+  "Sent" after Dropbox fills it, lights the string and writes the note from their reply under the
+  print. Tabs on the card swap which photo is asked for (`wedding.rsvp.photoPrompts`; with one
+  entry the tabs go). The site only remembers that tap, on the
   device (`photosSent` in `src/lib/rsvp`), never whether an upload landed. A phone that remembers an
   RSVP code also gets a sixth, empty print on the home page's twine, "This one's yours", linking to
   `/rsvp#send-photos`.

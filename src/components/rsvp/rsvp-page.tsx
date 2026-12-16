@@ -112,7 +112,7 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
         />
         <div className="rsvp-step mt-8 flex flex-col gap-6 px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
           <ReplySummary party={party} reply={reply} />
-          <PhotoRequest party={party} />
+          <PhotoRequest party={party} note={reply.message} />
           {anyone && <AddToCalendar className="self-start" />}
           {!rsvpClosed() && (
             <div className="flex flex-col gap-2">

@@ -2,7 +2,7 @@ import { ArrowUpRight01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useRef, useState, type CSSProperties } from 'react'
 
-import { GlassButton, GlassCard } from '@/components/liquid-glass'
+import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
 import { FairyLights } from '@/components/site/fairy-lights'
 import { Sparks } from '@/components/site/sparks'
 import { EmptyPicture, Peg, Print, TwineCord, TwinePin } from '@/components/site/twine'
@@ -36,18 +36,23 @@ type Stage = 'idle' | 'away' | 'sent' | 'kept'
 /**
  * The confirmation's invitation to send photos to the couple's private album (a Dropbox File
  * Request), with an empty print pegged on the home page's twine, captioned with the guests' names.
- * Back from Dropbox, the guest taps "Sent": the print fills in, the lights come on one by one and
- * sparks fly. The site only knows of the tap, never whether an upload landed, and says nothing more.
+ * Tabs swap which photo the couple asks for (`wedding.rsvp.photoPrompts`).
+ * Back from Dropbox, the guest taps "Sent": the print fills in, the lights come on one by one,
+ * sparks fly and the note from their reply (`note`) is written under the print. The site only knows
+ * of the tap, never whether an upload landed, and says nothing more.
  */
-export function PhotoRequest({ party }: { party: Party }) {
-  const { photoRequestUrl } = wedding.rsvp
+export function PhotoRequest({ party, note = '' }: { party: Party; note?: string }) {
+  const { photoRequestUrl, photoPrompts } = wedding.rsvp
   // The confirmation only ever renders in the browser, so this device's memory can be read at once.
   const [stage, setStage] = useState<Stage>(() => (photosSent(party.code) ? 'kept' : 'idle'))
+  const [promptId, setPromptId] = useState(photoPrompts[0]?.id)
   const thanks = useRef<HTMLParagraphElement>(null)
   if (!photoRequestUrl) return null
 
   const names = firstNames(party)
   const lit = stage === 'sent' || stage === 'kept'
+  const prompt = photoPrompts.find((p) => p.id === promptId) ?? photoPrompts[0]
+  const words = note.trim()
   const markSent = () => {
     rememberPhotosSent(party.code)
     setStage('sent')
@@ -89,6 +94,13 @@ export function PhotoRequest({ party }: { party: Party }) {
             )}
           </div>
         </div>
+
+        {/* The guest's own words, already shown in the reply above: here they caption the print. Kept clear of the sprig's flower on the right. */}
+        {lit && words && (
+          <p aria-hidden className={`mt-4 line-clamp-3 pr-12 pl-2 font-serif text-[1.3rem] leading-snug text-ivory italic ${stage === 'sent' ? 'enter' : ''}`} style={{ '--after': '900ms' } as CSSProperties}>
+            {words}
+          </p>
+        )}
       </div>
 
       <GlassCard tint={0.72} className="relative rounded-[1.15rem] p-4">
@@ -107,8 +119,20 @@ export function PhotoRequest({ party }: { party: Party }) {
           </>
         ) : (
           <>
-            <p className="text-[0.9375rem] leading-relaxed text-ink">
-              Have a favourite photo of you with {wedding.couple.first}, {wedding.couple.second}, or both of us? We’d love a copy for our private album.
+            {photoPrompts.length > 1 && (
+              <GlassTabs
+                aria-label="Which photo"
+                size="sm"
+                value={prompt?.id}
+                onValueChange={setPromptId}
+                options={photoPrompts.map((p) => ({ value: p.id, label: p.tab }))}
+                highlightClassName="bg-white"
+                className="mb-3 !bg-ivory/90"
+              />
+            )}
+            {/* Three lines tall at phone width, so the button below stays put as the ask changes. */}
+            <p key={prompt?.id} className="min-h-[4.6rem] animate-[fade_450ms_var(--ease-out)_both] text-[0.9375rem] leading-relaxed text-ink">
+              {prompt?.ask} We’d love a copy for our private album.
             </p>
             <GlassButton asChild size="lg" material="tinted" className="mt-4 max-w-full bg-french-deep text-ivory max-[22rem]:px-3" icon={<HugeiconsIcon icon={ArrowUpRight01Icon} />}>
               <a href={photoRequestUrl} target="_blank" rel="noopener noreferrer" onClick={() => setStage('away')}>
