@@ -47,8 +47,10 @@ function watchHero(hero: HTMLElement | null) {
  * The first screen: French Blue at dusk, and a garland of greenery hung with fairy lights across
  * the top. The page opens with the lights coming on, one after another along the wire, and the
  * light of them coming up behind; then the names arrive out of a soft blur, Danica first. The
- * days left sit far behind, faint. Everything that matters stays within the first screen:
- * the hero runs under Safari's toolbar (`lvh`), its content stops short of it (`svh`).
+ * two of them stand on the RSVP button as a cake-topper pair, with the days left as a quiet line
+ * either side; when they kiss, the light of the garland swells for a moment. Everything that
+ * matters stays within the first screen: the hero runs under Safari's toolbar (`lvh`), its content
+ * stops short of it (`svh`).
  *
  * The entrance plays once a visit: back on Home later in the same visit, the lights are on and
  * the names known, so it all comes up at once (`data-again`, styles.css). The RSVP button
@@ -62,6 +64,8 @@ export function Hero() {
   useEffect(() => {
     played = true
   }, [])
+  // How many times the pair have kissed in this visit: each one swells the garland's light once.
+  const [kisses, setKisses] = useState(0)
   return (
     <section
       ref={watchHero}
@@ -83,6 +87,7 @@ export function Hero() {
         ))}
       </div>
       <Glow light="warm" strength={0.27} className="light-up -top-12 left-1/2 -z-10 h-64 w-[32rem] -translate-x-1/2 [--after:200ms]" />
+      {kisses > 0 && <Glow key={kisses} light="warm" strength={0.3} className="swell -top-12 left-1/2 -z-10 h-64 w-[32rem] -translate-x-1/2" />}
       <FairyLights
         flowers
         hanging
@@ -114,8 +119,8 @@ export function Hero() {
         <p className="enter -mt-2 text-ivory [--after:1100ms]">{wedding.city}</p>
       </div>
 
-      {/* The days left, faint, in the room between the date and the RSVP (held from the first paint). */}
-      <DaysToGo className="min-h-[clamp(5rem,16svh,9rem)] flex-1 short:min-h-20" />
+      {/* The pair and the days left, in the room between the date and the RSVP (held from the first paint): they stand at its foot, on the button. */}
+      <DaysToGo className="min-h-[clamp(5rem,16svh,9rem)] flex-1 short:min-h-20" onKiss={() => setKisses((n) => n + 1)} />
 
       {/* The glass buttons rise in: let the glass follow them while they move. The menu sits beside
           RSVP, in thumb reach and clear of the lights, and its list swells upwards. */}

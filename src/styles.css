@@ -244,6 +244,23 @@ html:not([data-sweep])::view-transition-new(root) {
   animation-delay: var(--after, 0ms);
 }
 
+/* A light swelling and settling back, once (opacity only, so it is the same under reduced
+   motion): the warmth when the cake-topper pair kiss. Give it a new `key` to play it again. */
+@utility swell {
+  animation: swell 1.5s var(--ease-soft) both;
+}
+@keyframes swell {
+  0% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 /* The home hero again in the same visit (Hero's `data-again`): the lights are on and the names
    known, so nothing waits a second time; it all comes up at once, quickly. Unlayered, so it
    outranks the utilities' own delays. */
