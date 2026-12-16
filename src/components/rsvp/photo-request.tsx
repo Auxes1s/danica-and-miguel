@@ -1,47 +1,132 @@
-import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons'
+import { ArrowUpRight01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
+import { useRef, useState, type CSSProperties } from 'react'
 
 import { GlassButton, GlassCard } from '@/components/liquid-glass'
+import { FairyLights } from '@/components/site/fairy-lights'
+import { Sparks } from '@/components/site/sparks'
+import { EmptyPicture, Peg, Print, TwineCord, TwinePin } from '@/components/site/twine'
 import { WildflowerSprig } from '@/components/site/wildflower-sprig'
 import { wedding } from '@/content/wedding'
+import { photosSent, rememberPhotosSent, type Party } from '@/lib/rsvp'
 
-/** Two little botanical prints in the same ivory frames as the home page's photo strip. */
-function BotanicalPrints() {
-  return (
-    <div aria-hidden className="pointer-events-none relative h-22 w-24 shrink-0">
-      <div className="absolute top-1 left-1 h-17 w-14 -rotate-12 overflow-hidden border-4 border-b-10 border-ivory bg-linear-to-br from-champagne to-sage shadow-md">
-        <WildflowerSprig width={38} className="-bottom-5 left-0" />
-      </div>
-      <div className="absolute top-3 right-1 h-18 w-15 rotate-9 overflow-hidden border-4 border-b-10 border-ivory bg-linear-to-br from-sky via-french to-french-deep shadow-lg">
-        <WildflowerSprig width={44} className="-bottom-8 right-0" />
-      </div>
-    </div>
-  )
+// The line across the top of the card, in FairyLights' own box (400 × 100, ends 10 down), so the
+// twine and the string of lights hang as one.
+const TOP = 10
+const SAG = 0.5
+const CONTROL_Y = TOP + SAG * (100 - TOP) * 2
+const TWINE = `M0 ${TOP} Q200 ${CONTROL_Y} 400 ${TOP}`
+/** Where along the line the print is pegged (0 to 1, left to right), and how high the line is there (percent). */
+const PEG = 0.72
+const PEG_Y = (1 - PEG) ** 2 * TOP + 2 * (1 - PEG) * PEG * CONTROL_Y + PEG ** 2 * TOP
+/** Bulbs on the string, and the pause between one lighting and the next. */
+const BULBS = 9
+const STEP = 150
+
+/** The guests on the invitation by first name, as people sign a card: "Riley", "Alex & Jordan". */
+function firstNames(party: Party) {
+  const names = party.guests.map((g) => g.name.trim().split(/\s+/)[0]).filter(Boolean)
+  if (names.length < 2) return names[0] ?? ''
+  return `${names.slice(0, -1).join(', ')} & ${names.at(-1)}`
 }
 
-export function PhotoRequest() {
+/** `away`: the Dropbox request was opened. `sent`: "Sent" was tapped just now. `kept`: on an earlier visit. */
+type Stage = 'idle' | 'away' | 'sent' | 'kept'
+
+/**
+ * The confirmation's invitation to send photos to the couple's private album (a Dropbox File
+ * Request), with an empty print pegged on the home page's twine, captioned with the guests' names.
+ * Back from Dropbox, the guest taps "Sent": the print fills in, the lights come on one by one and
+ * sparks fly. The site only knows of the tap, never whether an upload landed, and says nothing more.
+ */
+export function PhotoRequest({ party }: { party: Party }) {
   const { photoRequestUrl } = wedding.rsvp
+  // The confirmation only ever renders in the browser, so this device's memory can be read at once.
+  const [stage, setStage] = useState<Stage>(() => (photosSent(party.code) ? 'kept' : 'idle'))
+  const thanks = useRef<HTMLParagraphElement>(null)
   if (!photoRequestUrl) return null
 
+  const names = firstNames(party)
+  const lit = stage === 'sent' || stage === 'kept'
+  const markSent = () => {
+    rememberPhotosSent(party.code)
+    setStage('sent')
+    // The button goes; the thanks takes its focus, and is read out.
+    requestAnimationFrame(() => thanks.current?.focus({ preventScroll: true }))
+  }
+
   return (
-    <section aria-labelledby="rsvp-photos" className="relative isolate overflow-hidden rounded-[1.75rem] bg-linear-to-br from-french-deep via-french to-mist p-3">
+    <section id="send-photos" aria-labelledby="rsvp-photos" className="relative isolate scroll-mt-6 overflow-hidden rounded-[1.75rem] bg-linear-to-br from-french-deep via-french to-mist p-3">
       <WildflowerSprig width={112} className="right-0 -bottom-6 -z-10" />
-      <div className="flex items-center justify-between gap-2 px-3 pt-1 pb-3">
-        <h2 id="rsvp-photos" className="font-serif text-[2.35rem] leading-[0.98] text-ivory">
-          A photo of us <em className="block text-champagne">together</em>
+
+      <div className="relative mx-1 pb-4">
+        <div aria-hidden data-lights-off={lit ? undefined : ''} className="pointer-events-none absolute inset-x-0 top-1 h-24">
+          {/* Left out once lit on an earlier visit, `on` keeps the bulbs dark until "Sent" (see styles.css). */}
+          <FairyLights className="inset-0 h-full w-full" count={BULBS} sag={SAG} step={STEP} on={stage === 'kept' ? undefined : 500} wire="var(--color-gold)" />
+          <svg viewBox="0 0 400 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
+            <TwineCord d={TWINE} />
+          </svg>
+          <TwinePin left="0%" top={`${TOP}%`} />
+          <TwinePin left="100%" top={`${TOP}%`} />
+        </div>
+
+        <h2 id="rsvp-photos" className="absolute top-[4.6rem] left-2 font-serif text-[2.2rem] leading-[0.98] text-ivory" style={{ width: `calc(${PEG * 100}% - 4.75rem)` }}>
+          A photo <span className="block">of us</span> <em className="block text-champagne">together</em>
         </h2>
-        <BotanicalPrints />
+
+        <div className="relative w-[7.5rem]" style={{ marginLeft: `calc(${PEG * 100}% - 3.75rem)`, paddingTop: `calc(0.25rem + 6rem * ${PEG_Y / 100})` }}>
+          <div className={`relative origin-top pt-3 ${stage === 'sent' ? 'tug' : ''}`} style={{ rotate: '3deg', '--photo-tilt': '3deg' } as CSSProperties}>
+            <Peg />
+            <Print caption={`${names || 'You'} + us`} captionClassName="text-lg text-ink">
+              <EmptyPicture filled={lit}>
+                {!lit && <span aria-hidden className="absolute inset-0 grid place-items-center font-serif text-3xl text-gold/70">+</span>}
+              </EmptyPicture>
+            </Print>
+            {stage === 'sent' && (
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-[84%]">
+                <Sparks count={14} reach={96} delay={250} />
+              </div>
+            )}
+          </div>
+        </div>
       </div>
+
       <GlassCard tint={0.72} className="relative rounded-[1.15rem] p-4">
-        <p className="text-[0.9375rem] leading-relaxed text-ink">
-          Have a favourite photo of you with {wedding.couple.first}, {wedding.couple.second}, or both of us? We’d love a copy for our private album.
-        </p>
-        <GlassButton asChild size="lg" material="tinted" className="mt-4 max-w-full bg-french-deep text-ivory max-[22rem]:px-3" icon={<HugeiconsIcon icon={ArrowUpRight01Icon} />}>
-          <a href={photoRequestUrl} target="_blank" rel="noopener noreferrer">
-            Send photos on Dropbox<span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        </GlassButton>
-        <p className="mt-2 text-sm text-ink-soft">Use your RSVP name so we know who sent it.</p>
+        {lit ? (
+          <>
+            <p ref={thanks} tabIndex={-1} role="status" className="outline-none">
+              <span className="block font-serif text-[1.75rem] leading-tight text-french-deep">Thank you{names ? `, ${names}` : ''}!</span>
+              <span className="mt-1 block text-[0.9375rem] leading-relaxed text-ink">Your print is up on our line now.</span>
+            </p>
+            <p className="mt-2 text-sm text-ink-soft">
+              Didn’t finish uploading, or found more?{' '}
+              <a href={photoRequestUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-french-deep underline underline-offset-4">
+                Send them on Dropbox<span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-[0.9375rem] leading-relaxed text-ink">
+              Have a favourite photo of you with {wedding.couple.first}, {wedding.couple.second}, or both of us? We’d love a copy for our private album.
+            </p>
+            <GlassButton asChild size="lg" material="tinted" className="mt-4 max-w-full bg-french-deep text-ivory max-[22rem]:px-3" icon={<HugeiconsIcon icon={ArrowUpRight01Icon} />}>
+              <a href={photoRequestUrl} target="_blank" rel="noopener noreferrer" onClick={() => setStage('away')}>
+                Send photos on Dropbox<span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </GlassButton>
+            {stage === 'away' ? (
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <GlassButton size="lg" tint={0.35} onClick={markSent} icon={<HugeiconsIcon icon={Tick02Icon} />} iconPosition="start">
+                  Sent
+                </GlassButton>
+                <p className="min-w-0 flex-1 basis-40 text-sm text-ink-soft">Back from Dropbox? Tap Sent once they’re up.</p>
+              </div>
+            ) : (
+              <p className="mt-2 text-sm text-ink-soft">Use your RSVP name so we know who sent it.</p>
+            )}
+          </>
+        )}
       </GlassCard>
     </section>
   )

@@ -7,6 +7,7 @@ import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { FairyLights } from '@/components/site/fairy-lights'
 import { Glow } from '@/components/site/glow'
 import { Letters } from '@/components/site/letters'
+import { Sparks as SparkSpray } from '@/components/site/sparks'
 import { useMounted } from '@/components/site/use-mounted'
 import { WRAP_MESSAGE } from '@/components/site/wrap-message'
 import { wedding, type WordPrompt } from '@/content/wedding'
@@ -44,17 +45,7 @@ function display(text: string, prompt?: WordPrompt) {
 function Sparks() {
   return (
     <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2">
-      {Array.from({ length: 9 }, (_, i) => {
-        const a = (i / 9) * Math.PI * 2 + 0.3
-        const r = 38 + (i % 3) * 12
-        return (
-          <span
-            key={i}
-            className="spark absolute -top-1.5 -left-1.5 size-3 rounded-full bg-[radial-gradient(circle,#fff4d6_0%,#ffcf7f_45%,rgb(255_184_92/0)_75%)]"
-            style={{ '--x': `${Math.cos(a) * r}px`, '--y': `${Math.sin(a) * r}px`, '--d': `${(i % 3) * 40}ms` } as CSSProperties}
-          />
-        )
-      })}
+      <SparkSpray />
       <span className="absolute -top-12" style={{ transform: 'translateX(-50%)' }}>
         <span className="rise block rounded-full bg-ivory px-2.5 py-1 font-sans text-[13px] font-semibold whitespace-nowrap text-french not-italic shadow-[0_4px_12px_-4px_rgb(22_50_79/0.35)]">
           +1 <span className="text-[#e0707f]">♥</span>

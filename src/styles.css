@@ -494,3 +494,37 @@ html:not([data-sweep])::view-transition-new(root) {
     transition: none;
   }
 }
+
+/* ── The RSVP's photo request (components/rsvp/photo-request.tsx) ────────────────────────── */
+
+/* Its string of lights waits, dark, until the guest taps "Sent": then each bulb's `ignite`
+   delay starts to run, and they light along the wire. */
+[data-lights-off] :is(.ignite, .twinkle, .twinkle-core) {
+  animation-play-state: paused;
+}
+
+/* The print given a little tug as it fills in: it swings on its peg and settles back to
+   `--photo-tilt`. */
+@utility tug {
+  animation: tug 1.8s var(--ease-out) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes tug {
+  0% {
+    rotate: var(--photo-tilt, 0deg);
+  }
+  16% {
+    rotate: calc(var(--photo-tilt, 0deg) - 8deg);
+  }
+  40% {
+    rotate: calc(var(--photo-tilt, 0deg) + 4.5deg);
+  }
+  64% {
+    rotate: calc(var(--photo-tilt, 0deg) - 1.8deg);
+  }
+  84% {
+    rotate: calc(var(--photo-tilt, 0deg) + 0.6deg);
+  }
+}

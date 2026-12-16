@@ -44,6 +44,8 @@ then the details, then updates. Guests open it on their phones, so design and ch
     right of every inner page, and on home beside the RSVP button at the foot of the hero (the
     top of the hero belongs to the fairy lights). Never pinned (see "Safari's bars").
   - accents: `fairy-lights.tsx`, `sprig.tsx` (greenery), `glow.tsx` (soft light)
+  - `twine.tsx`: the photo strip's twine, pins, pegs and prints, shared with the RSVP's photo ask;
+    `sparks.tsx`: a spray of warm sparks (the word cloud's, and the photo ask's "Sent")
   - motion: `letters.tsx` (letter-by-letter text)
   - `add-to-calendar.tsx`, `page-header.tsx`
 - `src/components/rsvp/` and `src/lib/rsvp/`: the RSVP flow and its backends. The `demo` backend
@@ -53,6 +55,11 @@ then the details, then updates. Guests open it on their phones, so design and ch
 - The RSVP confirmation invites guests to send photos to the couple's private album through a
   Dropbox File Request. Its upload link lives in `wedding.rsvp.photoRequestUrl`. Clear it to hide
   the card, or replace it with the link from a new request with a private destination folder.
+  The card pegs an empty print captioned with the guests' first names ("Riley + us"); tapping
+  "Sent" after Dropbox fills it and lights the string. The site only remembers that tap, on the
+  device (`photosSent` in `src/lib/rsvp`), never whether an upload landed. A phone that remembers an
+  RSVP code also gets a sixth, empty print on the home page's twine, "This one's yours", linking to
+  `/rsvp#send-photos`.
 
 ## The theme (authoritative)
 

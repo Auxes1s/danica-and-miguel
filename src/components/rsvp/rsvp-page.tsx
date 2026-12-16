@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { GlassButton } from '@/components/liquid-glass'
 import { AddToCalendar } from '@/components/site/add-to-calendar'
@@ -28,6 +28,15 @@ type View =
 export function RsvpPage({ linkCode }: { linkCode?: string }) {
   const navigate = useNavigate()
   const [view, setView] = useState<View>({ kind: 'find' })
+  // Arriving from the home page's empty print (…/rsvp#send-photos): once the reply opens, go to the photo ask.
+  const toPhotos = useRef(false)
+
+  useEffect(() => {
+    if (view.kind !== 'done' || !toPhotos.current) return
+    toPhotos.current = false
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    document.getElementById('send-photos')?.scrollIntoView({ block: 'start', behavior: reduced ? 'instant' : 'smooth' })
+  }, [view])
 
   /** Opens the invitation for this code; resolves with a problem to show, or null. */
   const open = async (raw: string): Promise<string | null> => {
@@ -53,6 +62,7 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
     // A code from the invitation's QR link is read once, then taken out of the address bar,
     // so a screenshot or a shared link doesn't carry it. The device remembers it instead.
     if (linkCode) void navigate({ to: '/rsvp', search: {}, replace: true })
+    toPhotos.current = window.location.hash === '#send-photos'
     const code = linkCode || rememberedCode()
     if (!code) return
     // The form shows the code while it opens: no screen of its own in between.
@@ -102,7 +112,7 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
         />
         <div className="rsvp-step mt-8 flex flex-col gap-6 px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
           <ReplySummary party={party} reply={reply} />
-          <PhotoRequest />
+          <PhotoRequest party={party} />
           {anyone && <AddToCalendar className="self-start" />}
           {!rsvpClosed() && (
             <div className="flex flex-col gap-2">

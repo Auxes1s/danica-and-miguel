@@ -1,8 +1,11 @@
+import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 
 import { Glow } from '@/components/site/glow'
+import { EmptyPicture, Peg, Print, TwineCord, TwinePin } from '@/components/site/twine'
 import { wedding } from '@/content/wedding'
+import { photosSent, rememberedCode } from '@/lib/rsvp'
 
 import { Heading } from './heading'
 
@@ -23,27 +26,43 @@ const STIFFNESS = [92, 106, 86, 102, 96]
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
 const photos = wedding.photos
-const lastPhoto = Math.max(0, photos.length - 1)
 // Each horizontal SVG unit is 1% of the carousel's width. The first and last snap
 // points sit half a viewport in from their respective ends.
 const STEP = 62
-const TRACK_WIDTH = 100 + lastPhoto * STEP
 const ANCHOR_INSET = 7
 const ANCHOR_Y = 14
 const SAG = 34
-const TWINE = `M ${ANCHOR_INSET} ${ANCHOR_Y} Q ${TRACK_WIDTH / 2} ${ANCHOR_Y + 2 * SAG} ${TRACK_WIDTH - ANCHOR_INSET} ${ANCHOR_Y}`
 
-function pegY(index: number) {
-  const x = 50 + index * STEP
-  const offset = (x - TRACK_WIDTH / 2) / (TRACK_WIDTH / 2 - ANCHOR_INSET)
-  return ANCHOR_Y + SAG * (1 - offset ** 2)
+/** The twine for `count` prints: its length, its path, and how far down it is at each peg. */
+function twine(count: number) {
+  const width = 100 + Math.max(0, count - 1) * STEP
+  const d = `M ${ANCHOR_INSET} ${ANCHOR_Y} Q ${width / 2} ${ANCHOR_Y + 2 * SAG} ${width - ANCHOR_INSET} ${ANCHOR_Y}`
+  const pegY = (index: number) => {
+    const offset = (50 + index * STEP - width / 2) / (width / 2 - ANCHOR_INSET)
+    return ANCHOR_Y + SAG * (1 - offset ** 2)
+  }
+  return { width, d, pegY }
 }
 
-/** Photo prints pegged along a length of twine. */
+/**
+ * Photo prints pegged along a length of twine. On a phone that remembers an RSVP code, one more,
+ * empty print hangs at the end, "This one's yours", leading to the RSVP's photo ask (filled in
+ * once the guest has tapped "Sent" there).
+ */
 export function PhotoStrip() {
   const scroller = useRef<HTMLDivElement>(null)
   const jumpFrame = useRef(0)
   const [activePhoto, setActivePhoto] = useState(0)
+  // Read from this device after mount: the prerendered page has the engagement photos only.
+  const [yours, setYours] = useState<{ sent: boolean } | null>(null)
+  useEffect(() => {
+    const code = rememberedCode()
+    if (code && wedding.rsvp.photoRequestUrl) setYours({ sent: photosSent(code) })
+  }, [])
+
+  const count = photos.length + (yours ? 1 : 0)
+  const lastPhoto = Math.max(0, count - 1)
+  const line = twine(count)
 
   useEffect(() => {
     const el = scroller.current
@@ -153,7 +172,7 @@ export function PhotoStrip() {
       cancelAnimationFrame(jumpFrame.current)
       stopSway()
     }
-  }, [])
+  }, [lastPhoto])
 
   function goToPhoto(index: number) {
     const el = scroller.current
@@ -201,51 +220,65 @@ export function PhotoStrip() {
               aria-hidden
               width="100%"
               height={ANCHOR_Y + SAG}
-              viewBox={`0 0 ${TRACK_WIDTH} ${ANCHOR_Y + SAG}`}
+              viewBox={`0 0 ${line.width} ${ANCHOR_Y + SAG}`}
               preserveAspectRatio="none"
               className="pointer-events-none absolute top-0 left-0 overflow-visible"
             >
-              <path d={TWINE} fill="none" stroke="var(--color-gold)" strokeWidth="1.8" vectorEffect="non-scaling-stroke" />
-              <path d={TWINE} fill="none" stroke="var(--color-champagne)" strokeWidth="1.8" strokeOpacity="0.7" strokeDasharray="2.5 3.5" vectorEffect="non-scaling-stroke" />
+              <TwineCord d={line.d} />
             </svg>
-            {[ANCHOR_INSET, TRACK_WIDTH - ANCHOR_INSET].map(x => (
-              <span
-                key={x}
-                aria-hidden
-                className="pointer-events-none absolute grid size-3 -translate-1/2 place-items-center rounded-full border border-gold bg-champagne shadow-[0_1px_2px_rgb(60_40_20/0.3)]"
-                style={{ left: `${x}cqw`, top: ANCHOR_Y }}
-              >
-                <span className="size-1 rounded-full bg-[#8a6d4a]" />
-              </span>
+            {[ANCHOR_INSET, line.width - ANCHOR_INSET].map((x) => (
+              <TwinePin key={x} left={`${x}cqw`} top={ANCHOR_Y} />
             ))}
             <ul role="list" className="photo-strip-frames flex items-start pb-8">
               {photos.map((photo, i) => (
                 <li
                   key={photo.id}
                   className="photo-strip-slide shrink-0 snap-center"
-                  style={{ paddingTop: pegY(i) }}
+                  style={{ paddingTop: line.pegY(i) }}
                 >
                   <div className="photo-strip-frame relative pt-3" style={{ '--photo-tilt': `${TILT[i % TILT.length]}deg` } as CSSProperties}>
-                    <span aria-hidden className="absolute -top-3 left-1/2 z-10 h-8 w-3 -translate-x-1/2 rounded-[3px] bg-linear-to-r from-[#d9bb8f] to-[#b8956a] shadow-[0_1px_2px_rgb(60_40_20/0.3)]">
-                      <span className="absolute inset-y-1 left-1/2 w-px -translate-x-1/2 bg-[#8a6d4a]/50" />
-                    </span>
-                    <figure className="rounded-xs bg-[#fffdf8] p-2.5 pb-3.5 shadow-[0_14px_26px_-16px_rgb(22_50_79/0.5),0_2px_5px_rgb(22_50_79/0.08)]">
+                    <Peg />
+                    <Print caption={photo.caption}>
                       <div aria-hidden className="aspect-[4/5]" style={{ background: STANDINS[i % STANDINS.length] }} />
-                      <figcaption className="mt-3 text-center font-serif text-xl leading-none text-ink-soft italic">{photo.caption}</figcaption>
-                    </figure>
+                    </Print>
                   </div>
                 </li>
               ))}
+              {yours && (
+                <li className="photo-strip-slide shrink-0 snap-center" style={{ paddingTop: line.pegY(photos.length) }}>
+                  <div className="photo-strip-frame relative pt-3" style={{ '--photo-tilt': `${TILT[photos.length % TILT.length]}deg` } as CSSProperties}>
+                    <Peg />
+                    <Link
+                      to="/rsvp"
+                      hash="send-photos"
+                      viewTransition
+                      aria-label={yours.sent ? 'This one’s yours: thank you for your photos. Send more' : 'This one’s yours: send us a photo of you with us'}
+                      className="enter block rounded-xs focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-french"
+                    >
+                      <Print caption="This one’s yours" captionClassName="text-xl text-french-deep">
+                        <EmptyPicture filled={yours.sent}>
+                          {!yours.sent && (
+                            <span aria-hidden className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-center">
+                              <span className="grid size-11 place-items-center rounded-full bg-ivory font-serif text-3xl leading-none text-french shadow-[0_4px_12px_-6px_rgb(22_50_79/0.4)]">+</span>
+                              <span className="text-xs font-medium tracking-[0.14em] text-ink-soft uppercase">Add your photo</span>
+                            </span>
+                          )}
+                        </EmptyPicture>
+                      </Print>
+                    </Link>
+                  </div>
+                </li>
+              )}
             </ul>
           </div>
         </div>
         {lastPhoto > 0 && (
           <div role="group" aria-label="Choose a photo" className="flex justify-center">
-            {photos.map((photo, i) => (
+            {Array.from({ length: count }, (_, i) => (
               <button
-                key={photo.id}
+                key={photos[i]?.id ?? 'yours'}
                 type="button"
-                aria-label={`Show photo ${i + 1} of ${photos.length}`}
+                aria-label={`Show photo ${i + 1} of ${count}`}
                 aria-controls="engagement-photo-strip"
                 aria-current={i === activePhoto ? 'true' : undefined}
                 onClick={() => goToPhoto(i)}
