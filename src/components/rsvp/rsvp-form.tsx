@@ -1,4 +1,4 @@
-import { ArrowLeft02Icon, ArrowRight02Icon, Cancel01Icon } from '@hugeicons/core-free-icons'
+import { ArrowLeft02Icon, ArrowRight02Icon, ArrowUp02Icon, Cancel01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
@@ -15,7 +15,9 @@ import { formatLongDate, formatShortDate } from '@/lib/format'
 import { PALETTE, SWEEP_COLORS } from '@/lib/palette'
 import { LIMITS, RsvpError, replyProblem, rsvpBackend, type Lookup, type Party, type Reply, type SavedReply } from '@/lib/rsvp'
 
+import { PhotoCard, PhotoDemoNote, PhotoPromptTabs } from './photo-line'
 import { ReplySummary } from './reply-summary'
+import { usePhotoLine } from './use-photo-line'
 
 // ── The draft: what the guest has chosen so far, in the form's own terms ──────────────────
 
@@ -68,7 +70,7 @@ function replyFrom(party: Party, d: Draft): Reply {
   }
 }
 
-type Step = 'attending' | 'dinner' | 'extras' | 'review'
+type Step = 'attending' | 'dinner' | 'extras' | 'photo' | 'review'
 
 /**
  * What the phone keyboard's Return key does in a field (the steps aren't forms, so it would do
@@ -82,9 +84,9 @@ const onReturn = (then: (input: HTMLInputElement) => void) => (event: KeyboardEv
 const done = onReturn((input) => input.blur())
 
 /**
- * The reply, one question per screen, like an app: who is coming, dinner, a few extras, and
- * a last look before the slide that sends it. Back and Continue sit
- * at the foot of each step.
+ * The reply, one question per screen, like an app: who is coming, dinner, a few extras, a photo
+ * for the couple's line (optional: `PhotoStage`), and a last look before the slide that sends
+ * it. Back and Continue sit at the foot of each step.
  */
 export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (saved: SavedReply) => void; onExit: () => void }) {
   const { party } = lookup
@@ -99,10 +101,23 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
   const heading = useRef<HTMLHeadingElement>(null)
 
   const anyone = party.guests.some((g) => draft.guests[g.id]?.attending === 'yes')
-  const steps: Step[] = anyone ? ['attending', 'dinner', 'extras', 'review'] : ['attending', 'extras', 'review']
+  const steps: Step[] = anyone ? ['attending', 'dinner', 'extras', 'photo', 'review'] : ['attending', 'extras', 'photo', 'review']
   const at = Math.min(index, steps.length - 1)
   const step = steps[at]
   const reply = replyFrom(party, draft)
+  // The photo line outlives its step (each step's screen is built afresh), so a photo picked and
+  // not yet hung is still there after a look back at an earlier question.
+  const line = usePhotoLine(party.code)
+  const hanging = line.view === 'hanging'
+  // With a photo in the print the step's button turns to "Hang it up": bring it into view, with
+  // as little scrolling as it takes, so the guest never has to look for what comes next.
+  const foot = useRef<HTMLElement>(null)
+  const picked = step === 'photo' && line.view === 'picked'
+  useEffect(() => {
+    if (!picked) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    foot.current?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'instant' : 'smooth' })
+  }, [picked])
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
   }, [step])
@@ -133,6 +148,8 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
       return ''
     }
     if (s === 'extras') return draft.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim()) ? 'Check the email address, or leave it empty.' : ''
+    // A photo is a gift, never a condition: the step always lets the guest on.
+    if (s === 'photo') return ''
     return replyProblem(party, reply) ?? ''
   }
 
@@ -147,11 +164,13 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
     else go(at + 1)
   }
   const back = () => (at === 0 ? onExit() : go(at - 1))
+  // What the pill over the buttons says: what is missing, or why a photo didn't go up.
+  const notice = problem || (step === 'photo' ? line.error : '')
 
   return (
     <div className="flex min-h-svh flex-col">
       <header className="pt-safe flex items-center gap-3 px-5">
-        <GlassButton size="md" material="tinted" aria-label="Close the RSVP" className="w-10 bg-white !px-0 text-ink" disabled={sending} onClick={onExit}>
+        <GlassButton size="md" material="tinted" aria-label="Close the RSVP" className="w-10 bg-white !px-0 text-ink" disabled={sending || hanging} onClick={onExit}>
           <HugeiconsIcon icon={Cancel01Icon} />
         </GlassButton>
         <p className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{party.label}</p>
@@ -319,11 +338,27 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
           </>
         )}
 
+        {step === 'photo' && (
+          <>
+            <StepTitle
+              ref={heading}
+              title="A photo with us?"
+              lead={line.view === 'hung' ? 'Thank you! It’s up on our line, with the lights on.' : (line.prompt?.ask ?? 'Hang a photo of you with Danica, Miguel, or both of us on our line.')}
+            />
+            <PhotoPromptTabs line={line} className="mt-5 short:mt-3" />
+            <PhotoCard line={line} className="mt-4" />
+            <div className="mt-3 flex flex-col gap-1.5">
+              {line.view === 'empty' && line.hung.length === 0 && <p className="text-center text-sm text-ink-soft">No photo to hand? Continue, and add one later from your confirmation.</p>}
+              <PhotoDemoNote line={line} />
+            </div>
+          </>
+        )}
+
         {step === 'review' && (
           <>
             <StepTitle ref={heading} title="Ready to send?" lead={`Check your reply, then slide to send it. You can change it until ${formatShortDate(wedding.rsvp.deadline)}.`} />
             <div className="mt-6">
-              <ReplySummary party={party} reply={reply} />
+              <ReplySummary party={party} reply={reply} photos={line.hung} />
             </div>
           </>
         )}
@@ -332,20 +367,20 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
       {/* Back, and Continue or the slide that sends the reply, at the foot of the step. In the page,
           not pinned: a pinned bar near the bottom edge makes iOS 26 Safari paint a solid band
           behind its toolbar. */}
-      <footer className="px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)] short:pb-[max(env(safe-area-inset-bottom),1.5rem)]">
+      <footer ref={foot} className="px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)] short:pb-[max(env(safe-area-inset-bottom),1.5rem)]">
         <div className="relative flex items-center gap-2">
           {/* What stops the guest lies over the room above the buttons: it takes none, so the
               buttons never move under the thumb. */}
-          {problem && (
+          {notice && (
             <p
-              key={problem}
+              key={notice}
               role="alert"
               className="enter absolute inset-x-0 bottom-full mx-auto mb-3 w-fit max-w-full rounded-[1.125rem] bg-ivory/90 px-4 py-1.5 text-center text-sm font-medium text-french shadow-[0_4px_14px_-6px_rgb(22_50_79/0.3)] backdrop-blur-md"
             >
-              {problem}
+              {notice}
             </p>
           )}
-          <GlassButton size="lg" material="tinted" aria-label={at === 0 ? 'Close the RSVP' : 'Back'} className="w-12 shrink-0 bg-white !px-0 text-ink" disabled={sending} onClick={back}>
+          <GlassButton size="lg" material="tinted" aria-label={at === 0 ? 'Close the RSVP' : 'Back'} className="w-12 shrink-0 bg-white !px-0 text-ink" disabled={sending || hanging} onClick={back}>
             <HugeiconsIcon icon={ArrowLeft02Icon} />
           </GlassButton>
           {step === 'review' ? (
@@ -362,6 +397,11 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
                 setProblem(message)
               }}
             />
+          ) : step === 'photo' && (line.view === 'picked' || hanging) ? (
+            // With a photo in the print, the step's one button hangs it; Continue comes back once it is up (or taken off).
+            <GlassButton size="lg" material="tinted" className="flex-1 bg-french text-ivory" icon={<HugeiconsIcon icon={ArrowUp02Icon} />} disabled={hanging} onClick={() => void line.hang()}>
+              {hanging ? 'Hanging it up' : 'Hang it up'}
+            </GlassButton>
           ) : (
             <GlassButton size="lg" material="tinted" className="flex-1 bg-french text-ivory" icon={<HugeiconsIcon icon={ArrowRight02Icon} />} onClick={next}>
               Continue

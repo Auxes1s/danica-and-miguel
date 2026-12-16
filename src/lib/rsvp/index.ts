@@ -36,25 +36,3 @@ export const rememberCode = (code: string) => {
     // Not remembered: the guest types it again next time.
   }
 }
-
-/**
- * Invitations whose guests tapped "Sent" after sending photos through the Dropbox request, on
- * this device. The site never learns whether an upload landed: this only remembers the tap.
- */
-const PHOTOS_KEY = 'md:photos-sent'
-const sentCodes = (): string[] => {
-  try {
-    const codes: unknown = JSON.parse(localStorage.getItem(PHOTOS_KEY) ?? '[]')
-    return Array.isArray(codes) ? codes.filter((c): c is string => typeof c === 'string') : []
-  } catch {
-    return []
-  }
-}
-export const photosSent = (code: string) => sentCodes().includes(code)
-export const rememberPhotosSent = (code: string) => {
-  try {
-    if (!photosSent(code)) localStorage.setItem(PHOTOS_KEY, JSON.stringify([...sentCodes(), code]))
-  } catch {
-    // Not remembered: the print is empty again next visit.
-  }
-}

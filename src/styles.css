@@ -322,14 +322,18 @@ html:not([data-sweep])::view-transition-new(root) {
   width: var(--photo-width);
 }
 
-.photo-strip-frame {
-  rotate: var(--photo-tilt);
+/* A print on its peg: it rests at `--photo-tilt` and swings about the peg by `--photo-sway`
+   (the strip's scroll sets that here; `usePendulum` sets it for a print hung alone). */
+.photo-strip-frame,
+.pegged {
+  rotate: var(--photo-tilt, 0deg);
   transform-origin: 50% 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .photo-strip-frame {
-    rotate: calc(var(--photo-tilt) + var(--photo-sway, 0deg));
+  .photo-strip-frame,
+  .pegged {
+    rotate: calc(var(--photo-tilt, 0deg) + var(--photo-sway, 0deg));
     transform: perspective(56rem) rotateY(calc(var(--photo-sway, 0deg) / 2));
   }
 }
@@ -495,36 +499,40 @@ html:not([data-sweep])::view-transition-new(root) {
   }
 }
 
-/* ── The RSVP's photo request (components/rsvp/photo-request.tsx) ────────────────────────── */
+/* ── The RSVP's photo line (components/rsvp/photo-line.tsx) ──────────────────────────────── */
 
-/* Its string of lights waits, dark, until the guest taps "Sent": then each bulb's `ignite`
-   delay starts to run, and they light along the wire. */
-[data-lights-off] :is(.ignite, .twinkle, .twinkle-core) {
-  animation-play-state: paused;
+/* A bulb on a string the page switches on itself (FairyLights' `lit`): dark until its turn, then
+   it comes up and stays (opacity only). The photo line lights them as a photo goes up. */
+.bulb {
+  opacity: 0;
+  transition: opacity 0.8s var(--ease-out);
+}
+.bulb[data-lit] {
+  opacity: 1;
 }
 
-/* The print given a little tug as it fills in: it swings on its peg and settles back to
-   `--photo-tilt`. */
-@utility tug {
-  animation: tug 1.8s var(--ease-out) both;
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
+/* A photo coming up in its print, slowly, the way a print develops (opacity only). */
+@utility develop {
+  animation: fade 1.5s var(--ease-soft) both;
 }
-@keyframes tug {
-  0% {
-    rotate: var(--photo-tilt, 0deg);
-  }
-  16% {
-    rotate: calc(var(--photo-tilt, 0deg) - 8deg);
-  }
-  40% {
-    rotate: calc(var(--photo-tilt, 0deg) + 4.5deg);
-  }
-  64% {
-    rotate: calc(var(--photo-tilt, 0deg) - 1.8deg);
-  }
-  84% {
-    rotate: calc(var(--photo-tilt, 0deg) + 0.6deg);
-  }
+
+/* The caption a guest writes on a print's lower border: it grows a line at a time with the
+   words. The field sits over a copy of its own text (`data-copy`), which gives it its height. */
+.print-caption {
+  display: grid;
 }
+.print-caption::after {
+  content: attr(data-copy) ' ';
+  visibility: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.print-caption > textarea,
+.print-caption::after {
+  grid-area: 1 / 1;
+  font: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  padding: 0.125rem 0;
+}
+

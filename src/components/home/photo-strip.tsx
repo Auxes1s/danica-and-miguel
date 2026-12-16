@@ -5,7 +5,8 @@ import type { CSSProperties } from 'react'
 import { Glow } from '@/components/site/glow'
 import { EmptyPicture, Peg, Print, TwineCord, TwinePin } from '@/components/site/twine'
 import { wedding } from '@/content/wedding'
-import { photosSent, rememberedCode } from '@/lib/rsvp'
+import { hungPhotos, photosBackend, type HungPhoto, type WallPhoto } from '@/lib/photos'
+import { rememberedCode } from '@/lib/rsvp'
 
 import { Heading } from './heading'
 
@@ -32,6 +33,8 @@ const STEP = 62
 const ANCHOR_INSET = 7
 const ANCHOR_Y = 14
 const SAG = 34
+/** Past this many prints a dot each no longer fits a phone's width: the strip shows a count and two arrows instead. */
+const MAX_DOTS = 7
 
 /** The twine for `count` prints: its length, its path, and how far down it is at each peg. */
 function twine(count: number) {
@@ -45,22 +48,59 @@ function twine(count: number) {
 }
 
 /**
- * Photo prints pegged along a length of twine. On a phone that remembers an RSVP code, one more,
- * empty print hangs at the end, "This one's yours", leading to the RSVP's photo ask (filled in
- * once the guest has tapped "Sent" there).
+ * Photo prints pegged along a length of twine. On a phone that remembers an RSVP code, one more
+ * print hangs after them: the photo that guest hung on the line with their reply, or an empty
+ * print, "This one's yours", leading to the RSVP's photo line. After it comes the guest line: the
+ * guests' photos Danica & Miguel chose to show here (`photosBackend().wall()`), if there are any.
  */
 export function PhotoStrip() {
+  const section = useRef<HTMLElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const jumpFrame = useRef(0)
   const [activePhoto, setActivePhoto] = useState(0)
   // Read from this device after mount: the prerendered page has the engagement photos only.
-  const [yours, setYours] = useState<{ sent: boolean } | null>(null)
+  const [yours, setYours] = useState<{ photo: HungPhoto | null } | null>(null)
   useEffect(() => {
     const code = rememberedCode()
-    if (code && wedding.rsvp.photoRequestUrl) setYours({ sent: photosSent(code) })
+    if (code) setYours({ photo: hungPhotos(code)[0] ?? null })
   }, [])
 
-  const count = photos.length + (yours ? 1 : 0)
+  // The guest line is fetched once, as the strip comes near the screen: a visit that never
+  // scrolls this far asks the couple's storage for nothing.
+  const [wall, setWall] = useState<WallPhoto[]>([])
+  useEffect(() => {
+    const el = section.current
+    if (!el) return
+    let gone = false
+    let held: WallPhoto[] = []
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        near.disconnect()
+        photosBackend()
+          .wall()
+          .then((prints) => {
+            if (gone) return prints.forEach((p) => URL.revokeObjectURL(p.src))
+            held = prints
+            setWall(prints)
+          })
+          // No guest line this visit: the engagement photos hang as they always do.
+          .catch(() => {})
+      },
+      { rootMargin: '600px 0px' },
+    )
+    near.observe(el)
+    return () => {
+      gone = true
+      near.disconnect()
+      held.forEach((p) => URL.revokeObjectURL(p.src))
+    }
+  }, [])
+  // This guest's own print already hangs as "yours": not twice.
+  const guests = wall.filter((p) => p.id !== yours?.photo?.id)
+  const firstGuest = photos.length + (yours ? 1 : 0)
+
+  const count = firstGuest + guests.length
   const lastPhoto = Math.max(0, count - 1)
   const line = twine(count)
 
@@ -195,7 +235,7 @@ export function PhotoStrip() {
   if (!photos.length) return null
 
   return (
-    <section aria-labelledby="photos" className="mt-20">
+    <section ref={section} aria-labelledby="photos" className="mt-20">
       <div className="px-6">
         <Heading id="photos" eyebrow="Engagement photos">
           A few <em className="text-ink">favourites</em>
@@ -252,31 +292,79 @@ export function PhotoStrip() {
                       to="/rsvp"
                       hash="send-photos"
                       viewTransition
-                      aria-label={yours.sent ? 'This one’s yours: thank you for your photos. Send more' : 'This one’s yours: send us a photo of you with us'}
+                      aria-label={yours.photo ? 'Your photo, on our line. Open your reply to hang another' : 'This one’s yours: hang a photo of you with us'}
                       className="enter block rounded-xs focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-french"
                     >
-                      <Print caption="This one’s yours" captionClassName="text-xl text-french-deep">
-                        <EmptyPicture filled={yours.sent}>
-                          {!yours.sent && (
+                      {yours.photo ? (
+                        <Print caption={yours.photo.caption || 'Yours, on our line'} captionClassName={yours.photo.caption ? 'text-xl text-ink' : 'text-xl text-french-deep'}>
+                          {yours.photo.thumb ? (
+                            <img src={yours.photo.thumb} alt="" draggable={false} className="block aspect-[4/5] w-full object-cover" />
+                          ) : (
+                            <div aria-hidden className="grid aspect-[4/5] place-items-center bg-linear-to-b from-mist/60 to-linen font-serif text-3xl text-french-deep">
+                              ♥
+                            </div>
+                          )}
+                        </Print>
+                      ) : (
+                        <Print caption="This one’s yours" captionClassName="text-xl text-french-deep">
+                          <EmptyPicture>
                             <span aria-hidden className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-center">
                               <span className="grid size-11 place-items-center rounded-full bg-ivory font-serif text-3xl leading-none text-french shadow-[0_4px_12px_-6px_rgb(22_50_79/0.4)]">+</span>
                               <span className="text-xs font-medium tracking-[0.14em] text-ink-soft uppercase">Add your photo</span>
                             </span>
-                          )}
-                        </EmptyPicture>
-                      </Print>
+                          </EmptyPicture>
+                        </Print>
+                      )}
                     </Link>
                   </div>
                 </li>
               )}
+              {guests.map((guest, i) => (
+                <li key={guest.id} className="photo-strip-slide shrink-0 snap-center" style={{ paddingTop: line.pegY(firstGuest + i) }}>
+                  <div className="photo-strip-frame relative pt-3" style={{ '--photo-tilt': `${TILT[(firstGuest + i) % TILT.length]}deg` } as CSSProperties}>
+                    <Peg />
+                    {/* The caption is the guest's own words: shown as text, never as markup. */}
+                    <Print caption={guest.caption || <span aria-hidden>&nbsp;</span>} captionClassName="text-xl text-ink" className="enter">
+                      <img src={guest.src} alt={guest.caption ? `A guest’s photo: ${guest.caption}` : 'A guest’s photo'} draggable={false} className="block aspect-[4/5] w-full object-cover" />
+                    </Print>
+                  </div>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
-        {lastPhoto > 0 && (
+        {lastPhoto > 0 && count > MAX_DOTS && (
+          <div role="group" aria-label="Choose a photo" className="flex items-center justify-center gap-1">
+            <button
+              type="button"
+              aria-label="Previous photo"
+              aria-controls="engagement-photo-strip"
+              disabled={activePhoto === 0}
+              onClick={() => goToPhoto(activePhoto - 1)}
+              className="grid size-11 cursor-pointer place-items-center rounded-full font-serif text-2xl leading-none text-french-deep disabled:cursor-default disabled:opacity-35"
+            >
+              <span aria-hidden>‹</span>
+            </button>
+            <p className="min-w-16 text-center text-sm text-ink-soft tabular-nums">
+              {activePhoto + 1} of {count}
+            </p>
+            <button
+              type="button"
+              aria-label="Next photo"
+              aria-controls="engagement-photo-strip"
+              disabled={activePhoto === lastPhoto}
+              onClick={() => goToPhoto(activePhoto + 1)}
+              className="grid size-11 cursor-pointer place-items-center rounded-full font-serif text-2xl leading-none text-french-deep disabled:cursor-default disabled:opacity-35"
+            >
+              <span aria-hidden>›</span>
+            </button>
+          </div>
+        )}
+        {lastPhoto > 0 && count <= MAX_DOTS && (
           <div role="group" aria-label="Choose a photo" className="flex justify-center">
             {Array.from({ length: count }, (_, i) => (
               <button
-                key={photos[i]?.id ?? 'yours'}
+                key={photos[i]?.id ?? (yours && i === photos.length ? 'yours' : guests[i - firstGuest]?.id)}
                 type="button"
                 aria-label={`Show photo ${i + 1} of ${count}`}
                 aria-controls="engagement-photo-strip"

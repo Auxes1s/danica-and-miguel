@@ -40,6 +40,8 @@ function vineArc(start: Point, end: Point, startSlope: number, endSlope: number,
  * `sag` is how far the middle hangs below the ends, as a share of the box's height.
  * `on` switches the string on as the page opens: `on` ms in, the bulbs light one after another
  * along the wire, `step` ms apart (opacity only). Left out, the lights are on from the start.
+ * `lit` hands the switch to the page instead: that many bulbs are on, counted from the left, and
+ * the rest wait dark (the RSVP's photo line lights them as a photo goes up).
  * `leaves` twines greenery along the wire, in two greens: a garland.
  * `vine` lets the homepage journey train a growing vine onto the wire from one side.
  * `hanging` lets some of the bulbs hang on short drops below the wire.
@@ -51,6 +53,7 @@ export function FairyLights({
   wire = 'rgb(22 50 79 / 0.35)',
   on,
   step = 60,
+  lit,
   leaves,
   vine,
   hanging = false,
@@ -62,6 +65,7 @@ export function FairyLights({
   wire?: string
   on?: number
   step?: number
+  lit?: number
   leaves?: { light: string; deep: string }
   vine?: 'left' | 'right'
   hanging?: boolean
@@ -188,7 +192,14 @@ export function FairyLights({
         return (
           <g key={i}>
             {drop > 0 && <path d={`M ${b.x} ${b.y} V ${y}`} stroke={wire} strokeWidth="0.75" vectorEffect="non-scaling-stroke" />}
-            {on === undefined ? light : (
+            {lit !== undefined ? (
+              <>
+                <circle cx={b.x} cy={y} r="1.9" fill={wire} />
+                <g className="bulb" data-lit={i < lit ? '' : undefined}>
+                  {light}
+                </g>
+              </>
+            ) : on === undefined ? light : (
               <>
                 <circle cx={b.x} cy={y} r="1.9" fill={wire} />
                 <g className="ignite" style={{ '--on': `${on + i * step}ms` } as CSSProperties}>

@@ -3,8 +3,6 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 
-import { wedding } from './src/content/wedding.ts'
-
 /**
  * The site is static: every page below is prerendered to HTML at build time, and GitHub Pages
  * serves the files. There is no server at runtime; the RSVP talks to Supabase from the browser
@@ -29,11 +27,6 @@ function assertPublishableKey(key: string | undefined) {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   assertPublishableKey(env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.VITE_SUPABASE_PUBLISHABLE_KEY)
-  // A shared-folder link would expose the album to guests. Accept only a file request.
-  const requestUrl = wedding.rsvp.photoRequestUrl
-  if (requestUrl && !/^https:\/\/(?:www\.)?dropbox\.com\/request\/[\w-]+\/?(?:[?#]\S*)?$/.test(requestUrl)) {
-    throw new Error('Set wedding.rsvp.photoRequestUrl to the upload link copied from Dropbox File Requests (https://www.dropbox.com/request/…).')
-  }
 
   return {
     // GitHub Pages serves a project site under /<repository>/. The deploy workflow sets

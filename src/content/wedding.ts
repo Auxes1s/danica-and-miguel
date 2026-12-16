@@ -33,8 +33,12 @@ export type Chapter = { id: string; when: string; title: string; body: string }
 /** A frame in the home page's strip of engagement photos. */
 export type Photo = { id: string; caption: string }
 
-/** One way of asking for a photo on the RSVP's photo card. `tab`: its one-word label. `ask`: the question, in the couple's voice. */
-export type PhotoPrompt = { id: string; tab: string; ask: string }
+/**
+ * One way of asking for a photo in the RSVP's photo step. `tab`: its one-word label. `ask`: the
+ * question, in the couple's voice. `caption`: the hint in the print's caption while it is empty.
+ * Keep the ids in step with the ones `photo_begin` accepts in the Supabase migration.
+ */
+export type PhotoPrompt = { id: string; tab: string; ask: string; caption: string }
 
 /**
  * A question for the home page's word cloud. `maxWords`: how long an answer may be. `choices`:
@@ -95,13 +99,15 @@ export const wedding = {
     deadline: '2027-05-31T23:59:59+08:00',
     /** Who guests contact when their code doesn't work. */
     help: '[Text or email us: contact to be confirmed]',
-    /** The album's upload-only Dropbox File Request. Clear the link to close the prompt. */
-    photoRequestUrl: 'https://www.dropbox.com/request/s0f1npiyycyxg2wrjgrj',
-    /** The photo card's asks: a tap on a tab swaps the question. The first one shows to begin with. */
+    /**
+     * The photo step's asks: guests hang a photo of themselves with Danica, Miguel or both on the
+     * line, as part of their reply. A tap on a tab swaps the question; the first one shows to begin
+     * with. An empty list leaves the step without tabs.
+     */
     photoPrompts: [
-      { id: 'favourite', tab: 'Favourite', ask: 'Have a favourite photo of you with Danica, Miguel, or both of us?' },
-      { id: 'oldest', tab: 'Oldest', ask: 'What’s the oldest photo you have with Danica, Miguel, or both of us?' },
-      { id: 'funniest', tab: 'Funniest', ask: 'Is there a photo of us together that still makes you laugh?' },
+      { id: 'favourite', tab: 'Favourite', ask: 'Have a favourite photo with Danica, Miguel, or both of us? Hang it on our line.', caption: 'Where was this?' },
+      { id: 'oldest', tab: 'Oldest', ask: 'What’s the oldest photo you have with Danica, Miguel, or both of us? Hang it on our line.', caption: 'What year was this?' },
+      { id: 'funniest', tab: 'Funniest', ask: 'Is there a photo with Danica, Miguel, or both of us that still makes you laugh? Hang it on our line.', caption: 'What happened here?' },
     ] as PhotoPrompt[],
     /**
      * Choices offered per attending guest. Keep these ids in step with `private.settings.meals`

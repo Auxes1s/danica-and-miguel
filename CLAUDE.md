@@ -43,25 +43,51 @@ then the details, then updates. Guests open it on their phones, so design and ch
   - the menu (`site-menu.tsx`): a "Menu" pill that opens a glass list of the pages: at the top
     right of every inner page, and on home beside the RSVP button at the foot of the hero (the
     top of the hero belongs to the fairy lights). Never pinned (see "Safari's bars").
-  - accents: `fairy-lights.tsx`, `sprig.tsx` (greenery), `glow.tsx` (soft light)
-  - `twine.tsx`: the photo strip's twine, pins, pegs and prints, shared with the RSVP's photo ask;
-    `sparks.tsx`: a spray of warm sparks (the word cloud's, and the photo ask's "Sent")
+  - accents: `fairy-lights.tsx` (`lit` lets a page switch its bulbs on one by one), `sprig.tsx`
+    (greenery), `glow.tsx` (soft light)
+  - `twine.tsx`: the photo strip's twine, pins, pegs and prints, shared with the RSVP's photo line;
+    `use-pendulum.ts`: a print swinging on its peg as a damped pendulum (class `pegged`);
+    `sparks.tsx`: a spray of warm sparks (the word cloud's)
   - motion: `letters.tsx` (letter-by-letter text)
   - `add-to-calendar.tsx`, `page-header.tsx`
-- `src/components/rsvp/` and `src/lib/rsvp/`: the RSVP flow and its backends. The `demo` backend
-  keeps replies on the guest's device and is in use. The `supabase` backend calls two
-  hardened RPC functions; the Supabase project is not set up yet (deferred).
-  `supabase/migrations/` holds the word cloud's tables and its two RPC functions.
-- The RSVP confirmation invites guests to send photos to the couple's private album through a
-  Dropbox File Request. Its upload link lives in `wedding.rsvp.photoRequestUrl`. Clear it to hide
-  the card, or replace it with the link from a new request with a private destination folder.
-  The card pegs an empty print captioned with the guests' first names ("Riley + us"); tapping
-  "Sent" after Dropbox fills it, lights the string and writes the note from their reply under the
-  print. Tabs on the card swap which photo is asked for (`wedding.rsvp.photoPrompts`; with one
-  entry the tabs go). The site only remembers that tap, on the
-  device (`photosSent` in `src/lib/rsvp`), never whether an upload landed. A phone that remembers an
-  RSVP code also gets a sixth, empty print on the home page's twine, "This one's yours", linking to
-  `/rsvp#send-photos`.
+- `src/components/rsvp/` and `src/lib/rsvp/`: the RSVP flow and its backends. The live site
+  uses the `supabase` backend (the deploy workflow names the project); it calls two hardened
+  RPC functions. The `demo` backend keeps replies on the guest's device and is what `pnpm dev`
+  uses when the two `VITE_SUPABASE_*` variables are unset; its sample codes do not exist in
+  the real database.
+- `supabase/migrations/`: the database, in three files (word cloud, RSVP, photos), each
+  applied to the Supabase project as written. Tables live in schema `private` with row-level
+  security on and no policies; the site may only call the named functions. Each file's header
+  says how to do the day-to-day from the Supabase dashboard: add an invitation
+  (`private.add_party`), export the guest list (`private.rsvp_guest_list`,
+  `private.rsvp_invitations`), see and approve photos (`private.photo_list`). Real invitations
+  and their codes never go in the repository: it is public. A change to the database is a new
+  migration file, applied to the project and committed together.
+- **The photo line** (`src/components/rsvp/photo-line.tsx`, `use-photo-line.ts`, `src/lib/photos/`):
+  guests hang a photo of themselves with Danica, Miguel or both, as an optional step of the RSVP
+  (`photo`, between the extras and the review), up to three per invitation. The step is a length
+  of twine with unlit fairy lights and one print on a peg: tap the print to choose a photo, drag
+  it to frame it in the print's 4:5 window, write a caption on the border (the guest's own words;
+  never one made from their names), and the step's one button hangs it. The lights come on along
+  the line with the upload's real progress, and the print swings once as it lands. The asks and
+  their tabs are `wedding.rsvp.photoPrompts`. A switch, off by default, says the photo may show on
+  the home page too. The confirmation shows the same stage at `#send-photos`, for a photo added
+  later. Photos only: the browser shrinks what it can read to a JPEG (long edge 2048 px) plus a
+  small framed copy for the print; a HEIC it can't read goes up as it is, without a preview.
+  - Backends, switched like the RSVP's (`photosBackend()`). `demo`: nothing leaves the device.
+    `supabase`, with the publishable key only: `rpc/photo_begin {p_code, p_caption, p_prompt,
+    p_share, p_ext}` checks the code and the limits and returns `{id, photo, thumb}` (two paths);
+    the two files are POSTed to the private bucket `wedding-photo` at those paths (never
+    upserted); `rpc/photo_finish {p_code, p_id}` marks it hung. Guests can't list, read, replace
+    or delete anything. Errors come back as `photos:<reason> <sentence for the guest>`.
+  - This device remembers what it hung (`md:photos` in localStorage: caption and the small framed
+    copy), which is how the review, the confirmation and the home page show a guest their own
+    print again; the site never reads a guest's photo back from storage.
+  - The home page's strip: a phone that remembers an RSVP code gets a sixth print, the guest's own
+    photo or an empty one, "This one's yours", linking to `/rsvp#send-photos`. After it hangs the
+    guest line: the small copies of the photos the couple chose to show (`rpc/photo_wall`, fetched
+    once as the strip nears the screen, each through the bucket's authenticated address). Empty,
+    it shows nothing.
 
 ## The theme (authoritative)
 

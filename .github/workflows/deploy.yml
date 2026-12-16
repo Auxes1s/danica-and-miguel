@@ -1,10 +1,11 @@
 # Builds the static site and publishes it to GitHub Pages on every push to main.
 # Settings → Pages → Source must be "GitHub Actions".
 #
-# The RSVP's database, once there is one, comes from two repository *variables* (Settings →
-# Secrets and variables → Actions → Variables): SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY.
-# Both are public by design (they ship to every browser). Never put the secret/service key
-# here: the build refuses one (vite.config.ts).
+# The database (RSVP, word cloud, guests' photos) is the Supabase project named below. Its
+# address and publishable key are public by design (they ship to every browser). To point the
+# site at another project, set two repository *variables* (Settings → Secrets and variables →
+# Actions → Variables): SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY; they win over the values
+# written here. Never put the secret/service key here: the build refuses one (vite.config.ts).
 name: Deploy to GitHub Pages
 
 on:
@@ -42,8 +43,8 @@ jobs:
           # "/miguel-danica/" on github.io; "/" once a custom domain is set.
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
           VITE_SITE_URL: ${{ steps.pages.outputs.base_url }}/
-          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://divacxatjwbyizqogpcd.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_Bx1XUsXTABhASgldgs8rjg_mvOdU5W0' }}
       # After the build: it generates the route tree the types depend on.
       - run: pnpm typecheck
       - uses: actions/upload-pages-artifact@v5

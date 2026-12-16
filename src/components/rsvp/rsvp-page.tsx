@@ -9,7 +9,7 @@ import { formatLongDate, formatShortDate } from '@/lib/format'
 import { CODE_PATTERN, RsvpError, normalizeCode, rememberCode, rememberedCode, rsvpBackend, rsvpClosed, type Lookup, type SavedReply } from '@/lib/rsvp'
 
 import { FindInvitation } from './find-invitation'
-import { PhotoRequest } from './photo-request'
+import { PhotoSection } from './photo-line'
 import { ReplySummary } from './reply-summary'
 import { RsvpForm } from './rsvp-form'
 import { RsvpScene } from './scene'
@@ -28,7 +28,7 @@ type View =
 export function RsvpPage({ linkCode }: { linkCode?: string }) {
   const navigate = useNavigate()
   const [view, setView] = useState<View>({ kind: 'find' })
-  // Arriving from the home page's empty print (…/rsvp#send-photos): once the reply opens, go to the photo ask.
+  // Arriving from the home page's empty print (…/rsvp#send-photos): once the reply opens, go to the photo line.
   const toPhotos = useRef(false)
 
   useEffect(() => {
@@ -112,7 +112,7 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
         />
         <div className="rsvp-step mt-8 flex flex-col gap-6 px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
           <ReplySummary party={party} reply={reply} />
-          <PhotoRequest party={party} note={reply.message} />
+          <PhotoSection key={party.code} code={party.code} />
           {anyone && <AddToCalendar className="self-start" />}
           {!rsvpClosed() && (
             <div className="flex flex-col gap-2">
@@ -122,7 +122,7 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
               <p className="px-1 text-center text-sm text-ink-soft">Plans change: you can update it until {formatShortDate(wedding.rsvp.deadline)}.</p>
             </div>
           )}
-          {rsvpBackend().kind === 'demo' && <p className="text-center text-sm text-ink-soft">Preview mode: this reply is kept on this device only.</p>}
+          {rsvpBackend().kind === 'demo' && <p className="text-center text-sm text-ink-soft">Preview mode: this reply and your photos are kept on this device only.</p>}
           <button type="button" className="mx-auto py-2 text-sm text-ink-soft underline underline-offset-4" onClick={() => setView({ kind: 'find' })}>
             Not {party.label}? Use another code
           </button>
