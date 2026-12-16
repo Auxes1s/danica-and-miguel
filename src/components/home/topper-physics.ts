@@ -12,11 +12,11 @@ const FREE = { stiffness: 58, damping: 4.2 }
 /** Held, it follows the finger closely and without a wobble. */
 const HELD = { stiffness: 260, damping: 26 }
 /** Their heads meet when her lean towards him and his towards her add up to this. */
-export const MEET = 20
+export const MEET = 16.5
 /** How far each leans in for a kiss, and how far one held close draws the other in. */
-const LEAN_IN = 12
+const LEAN_IN = 10
 /** How far a finger can lean a figure: well away from the other, less far towards them. */
-export const REACH = { away: 26, towards: 13 }
+export const REACH = { away: 24, towards: 11 }
 /** Quieter than this (degrees, degrees a second), they are standing still. */
 const STILL = { angle: 0.05, velocity: 0.4 }
 
@@ -41,8 +41,8 @@ export function step(pair: Pair, dt: number, now: number) {
   const { bride, groom } = pair
   const kissing = now < pair.kissUntil
   // Left alone, each leans in for a kiss, or towards the other when a finger brings them close.
-  if (!bride.held) bride.target = kissing ? LEAN_IN : groom.held && groom.angle < -5 ? Math.min(LEAN_IN, (-groom.angle - 5) * 1.1) : 0
-  if (!groom.held) groom.target = kissing ? -LEAN_IN : bride.held && bride.angle > 5 ? -Math.min(LEAN_IN, (bride.angle - 5) * 1.1) : 0
+  if (!bride.held) bride.target = kissing ? LEAN_IN : groom.held && groom.angle < -4 ? Math.min(LEAN_IN, (-groom.angle - 4) * 1.1) : 0
+  if (!groom.held) groom.target = kissing ? -LEAN_IN : bride.held && bride.angle > 4 ? -Math.min(LEAN_IN, (bride.angle - 4) * 1.1) : 0
   for (const f of [bride, groom]) {
     const { stiffness, damping } = f.held ? HELD : FREE
     f.velocity += ((f.target - f.angle) * stiffness - f.velocity * damping) * dt
