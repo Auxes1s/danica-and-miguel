@@ -81,7 +81,7 @@ export function Hero() {
             alt=""
             width={size}
             height={size}
-            className="twinkle absolute opacity-75"
+            className="twinkle-soft absolute opacity-75"
             style={{ left: `${x}%`, top: `${y}%`, '--t': `${2.1 + (i % 5) * 0.37}s`, '--d': `-${i * 0.41}s` } as CSSProperties}
           />
         ))}

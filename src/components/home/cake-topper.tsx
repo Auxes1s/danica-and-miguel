@@ -36,8 +36,9 @@ const LEAVES = [
  * The pair's movement: `svg`, `bride` and `groom` go on the drawing and its two figures, and the
  * handlers on the button around it. Each figure turns about its feet by the `transform` attribute
  * (inside inline SVG, where the glass sees it), on the springs in `topper-physics.ts`. Nothing
- * runs while they stand still; now and then a breath of air stirs them, while they are on screen.
- * Under reduced motion they never move, and a kiss is only the light.
+ * runs while they stand still, and nothing stirs them but the visitor: a toy that swayed by
+ * itself kept a phone redrawing it with nobody touching it. Under reduced motion they never
+ * move, and a kiss is only the light.
  */
 function useTopper(onKiss: () => void) {
   const svg = useRef<SVGSVGElement>(null)
@@ -146,30 +147,18 @@ function useTopper(onKiss: () => void) {
     const el = svg.current
     const b = body.current
     if (!el) return
-    let seen = false
-    const visibility = new IntersectionObserver(([entry]) => {
-      seen = entry.isIntersecting
-    })
-    visibility.observe(el)
-    const nudge = (her: number, him: number) => {
-      b.pair.bride.velocity += her
-      b.pair.groom.velocity += him
-      wake()
-    }
     // They arrive and find their balance: a small sway towards each other, once the entrance has
-    // set them down (sooner when Home is opened again).
-    const landing = setTimeout(() => nudge(40, -34), el.closest('[data-again]') ? 500 : 2300)
-    // A breath of air: a nudge too small to notice as anything but life, when nothing else moves them.
-    let side = 1
-    const breeze = setInterval(() => {
-      if (!seen || document.hidden || b.frame || drag.current) return
-      side = -side
-      nudge(side * 7, side * 5)
-    }, 5200)
+    // set them down (sooner when Home is opened again). After that only a finger moves them.
+    const landing = setTimeout(
+      () => {
+        b.pair.bride.velocity += 40
+        b.pair.groom.velocity -= 34
+        wake()
+      },
+      el.closest('[data-again]') ? 500 : 2300,
+    )
     return () => {
-      visibility.disconnect()
       clearTimeout(landing)
-      clearInterval(breeze)
       cancelAnimationFrame(b.frame)
       b.frame = 0
       b.last = 0

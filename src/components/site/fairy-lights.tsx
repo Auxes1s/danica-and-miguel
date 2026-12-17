@@ -7,9 +7,14 @@ const FLOWER_ANCHORS = [
   { at: 0.83, scale: -0.8 },
 ]
 const PETAL_ANGLES = [0, 72, 144, 216, 288]
+/** A light's halo and the bulb at its heart, as radii in the drawing's units (its box is 400 by 100). */
+const HALO = 11
+const BULB = 1.9
+/** A share of the box, short enough to print the same on the server and in the browser. */
+const share = (part: number, whole: number) => `${+((part / whole) * 100).toFixed(3)}%`
 
 // Pause a whole string between visits, keeping each bulb's place in its cycle.
-function watchLights(element: SVGSVGElement | null) {
+function watchLights(element: HTMLElement | null) {
   if (!element) return
   const visibility = new IntersectionObserver(([entry]) => {
     element.toggleAttribute('data-lights-paused', !entry.isIntersecting)
@@ -34,8 +39,13 @@ function vineArc(start: Point, end: Point, startSlope: number, endSlope: number,
 
 /**
  * A string of warm fairy lights, draped across its box like a real one: a thin wire hanging in
- * a curve, small bulbs along it, each in a soft halo that breathes at its own pace. Inline SVG
- * with gradient fills, which the glass can see: a pane of glass over it bends the lights.
+ * a curve, small bulbs along it, each in a soft halo that breathes at its own pace. The wire and
+ * its greenery are inline SVG and each light is a small box with a gradient, both of which the
+ * glass can see: a pane of glass over the string bends the lights.
+ *
+ * The lights are boxes of their own, over the drawing, because they never stop breathing: a
+ * phone fades a box without drawing anything again, but a shape that fades inside an SVG has
+ * Safari draw the whole string again on every frame, on every page that hangs one.
  *
  * `sag` is how far the middle hangs below the ends, as a share of the box's height.
  * `on` switches the string on as the page opens: `on` ms in, the bulbs light one after another
@@ -128,88 +138,82 @@ export function FairyLights({
     </g>
   ))
 
+  // Each bulb hangs `drop` below the wire, a little under where the wire passes.
+  const hung = bulbs.map((b, i) => ({ ...b, hangs: b.y + 3 + drops[i % drops.length] }))
+  const switched = lit !== undefined || on !== undefined
+
   return (
-    <svg ref={watchLights} aria-hidden viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" data-journey-garland={vine ? `${vineStart.x / W} ${vineStart.y / H}` : undefined} className={`pointer-events-none absolute overflow-visible ${className}`}>
-      <defs>
-        <radialGradient id={`halo-${id}`}>
-          <stop offset="0%" stopColor="#fff4d6" stopOpacity="0.95" />
-          <stop offset="35%" stopColor="#ffcf7f" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#ffb85c" stopOpacity="0" />
-        </radialGradient>
+    <div ref={watchLights} aria-hidden className={`pointer-events-none absolute ${className}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" data-journey-garland={vine ? `${vineStart.x / W} ${vineStart.y / H}` : undefined} className="absolute inset-0 size-full overflow-visible">
         {flowers && (
-          <g id={`wildflower-${id}`}>
-            <g fill="var(--color-ivory)" stroke="var(--color-champagne)" strokeWidth="0.65">
-              {PETAL_ANGLES.map((turn) => <ellipse key={turn} cy="-6" rx="4" ry="6" transform={`rotate(${turn})`} />)}
+          <defs>
+            <g id={`wildflower-${id}`}>
+              <g fill="var(--color-ivory)" stroke="var(--color-champagne)" strokeWidth="0.65">
+                {PETAL_ANGLES.map((turn) => <ellipse key={turn} cy="-6" rx="4" ry="6" transform={`rotate(${turn})`} />)}
+              </g>
+              <circle r="2.65" fill="var(--color-glow)" />
             </g>
-            <circle r="2.65" fill="var(--color-glow)" />
-          </g>
+          </defs>
         )}
-      </defs>
-      {drawVine(false)}
-      <path d={`M0 ${top} Q${control.x} ${control.y} ${W} ${top}`} fill="none" stroke={wire} strokeWidth="0.8" vectorEffect="non-scaling-stroke" />
-      {drawVine(true)}
-      {/* Between every two bulbs a pair of leaves, one either side, growing along the wire like a vine. */}
-      {leaves && !vine &&
-        Array.from({ length: (count - 1) * 2 }, (_, k) => {
-          const i = k >> 1
-          const above = k % 2 === 0
-          const t = (i + 1) / count + (above ? -0.012 : 0.012)
+        {drawVine(false)}
+        <path d={`M0 ${top} Q${control.x} ${control.y} ${W} ${top}`} fill="none" stroke={wire} strokeWidth="0.8" vectorEffect="non-scaling-stroke" />
+        {drawVine(true)}
+        {/* Between every two bulbs a pair of leaves, one either side, growing along the wire like a vine. */}
+        {leaves && !vine &&
+          Array.from({ length: (count - 1) * 2 }, (_, k) => {
+            const i = k >> 1
+            const above = k % 2 === 0
+            const t = (i + 1) / count + (above ? -0.012 : 0.012)
+            const p = at(t)
+            return (
+              <path
+                key={`leaf-${k}`}
+                d={LEAF}
+                fill={(i + k) % 3 ? leaves.light : leaves.deep}
+                opacity="0.92"
+                transform={`translate(${p.x} ${p.y}) rotate(${angle(t) + (above ? -38 : 34)}) scale(${above ? 0.5 : 0.42})`}
+              />
+            )
+          })}
+        {flowers && FLOWER_ANCHORS.map(({ at: t, scale }) => {
           const p = at(t)
           return (
-            <path
-              key={`leaf-${k}`}
-              d={LEAF}
-              fill={(i + k) % 3 ? leaves.light : leaves.deep}
-              opacity="0.92"
-              transform={`translate(${p.x} ${p.y}) rotate(${angle(t) + (above ? -38 : 34)}) scale(${above ? 0.5 : 0.42})`}
-            />
+            <g key={t} transform={`translate(${p.x} ${p.y}) rotate(${angle(t)}) scale(${scale} ${Math.abs(scale)})`}>
+              <path d="M0 0C-6-5-14-8-17-17M0 0C7-2 13-5 18-13" fill="none" stroke={greens.light} strokeWidth="1.3" strokeLinecap="round" />
+              <path d={LEAF} fill={greens.deep} transform="translate(-6 -5) rotate(-142) scale(.46)" />
+              <path d={LEAF} fill={greens.light} transform="translate(4 -2) rotate(24) scale(.5)" />
+              <use href={`#wildflower-${id}`} transform="translate(-17 -17) rotate(10)" />
+              <use href={`#wildflower-${id}`} transform="translate(18 -13) rotate(32) scale(.67)" opacity="0.92" />
+            </g>
           )
         })}
-      {flowers && FLOWER_ANCHORS.map(({ at: t, scale }) => {
-        const p = at(t)
-        return (
-          <g key={t} transform={`translate(${p.x} ${p.y}) rotate(${angle(t)}) scale(${scale} ${Math.abs(scale)})`}>
-            <path d="M0 0C-6-5-14-8-17-17M0 0C7-2 13-5 18-13" fill="none" stroke={greens.light} strokeWidth="1.3" strokeLinecap="round" />
-            <path d={LEAF} fill={greens.deep} transform="translate(-6 -5) rotate(-142) scale(.46)" />
-            <path d={LEAF} fill={greens.light} transform="translate(4 -2) rotate(24) scale(.5)" />
-            <use href={`#wildflower-${id}`} transform="translate(-17 -17) rotate(10)" />
-            <use href={`#wildflower-${id}`} transform="translate(18 -13) rotate(32) scale(.67)" opacity="0.92" />
+        {/* What stays put of each bulb: the drop it hangs on and, on a string that is switched on, its dark glass. */}
+        {hung.map((b, i) => (
+          <g key={i}>
+            {b.hangs > b.y + 3 && <path d={`M ${b.x} ${b.y} V ${b.hangs}`} stroke={wire} strokeWidth="0.75" vectorEffect="non-scaling-stroke" />}
+            {switched && <circle cx={b.x} cy={b.hangs} r={BULB} fill={wire} />}
           </g>
-        )
-      })}
-      {bulbs.map((b, i) => {
-        const drop = drops[i % drops.length]
-        const y = b.y + 3 + drop
+        ))}
+      </svg>
+      {hung.map((b, i) => {
         // Each bulb keeps its own time (fixed per bulb, so the server and the browser agree):
         // 1.6 to 3.4 s a breath, started 0 to 2.8 s in, so the string never pulses as one.
         const pace = { '--t': `${1.6 + ((i * 37) % 19) / 10}s`, '--d': `${((i * 53) % 29) / 10}s` } as CSSProperties
-        const light = (
-          <>
-            <circle cx={b.x} cy={y} r="11" fill={`url(#halo-${id})`} className="twinkle" style={pace} />
-            <circle cx={b.x} cy={y} r="1.9" fill="#fff6df" className="twinkle-core" style={pace} />
-          </>
-        )
+        // The halo's box, stretched with the drawing; the bulb sits at its heart.
+        const place = { left: share(b.x - HALO, W), top: share(b.hangs - HALO, H), width: share(HALO * 2, W), height: share(HALO * 2, H) }
+        const heart = share(HALO - BULB, HALO * 2)
         return (
-          <g key={i}>
-            {drop > 0 && <path d={`M ${b.x} ${b.y} V ${y}`} stroke={wire} strokeWidth="0.75" vectorEffect="non-scaling-stroke" />}
-            {lit !== undefined ? (
-              <>
-                <circle cx={b.x} cy={y} r="1.9" fill={wire} />
-                <g className="bulb" data-lit={i < lit ? '' : undefined}>
-                  {light}
-                </g>
-              </>
-            ) : on === undefined ? light : (
-              <>
-                <circle cx={b.x} cy={y} r="1.9" fill={wire} />
-                <g className="ignite" style={{ '--on': `${on + i * step}ms` } as CSSProperties}>
-                  {light}
-                </g>
-              </>
-            )}
-          </g>
+          <span
+            key={i}
+            className={`absolute ${lit !== undefined ? 'bulb' : on !== undefined ? 'ignite' : ''}`}
+            data-lit={lit !== undefined && i < lit ? '' : undefined}
+            style={on !== undefined && lit === undefined ? ({ ...place, '--on': `${on + i * step}ms` } as CSSProperties) : place}
+          >
+            <span className="fairy-halo twinkle absolute inset-0" style={pace} />
+            <span className="twinkle-core absolute rounded-[50%] bg-[#fff6df]" style={{ ...pace, inset: heart }} />
+          </span>
         )
       })}
-    </svg>
+    </div>
   )
 }

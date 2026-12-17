@@ -154,6 +154,12 @@ The home page sets the look (a garden at dusk); the inner pages wear the same on
 - **Motion.** CSS first: the `enter`, `letter`, `draw`, `reveal` and `twinkle` utilities in
   `styles.css`. Animate transform and opacity only, and fall back to opacity only under reduced
   motion. The RSVP's wave (`sweepPage`) is the app's one page turn.
+- **Nothing costs a frame at rest.** Whatever never stops (a `twinkle`) names both ends of its
+  fade and is a box of its own (an HTML element, or a whole `<svg>`), never a shape inside an
+  SVG: Safari redraws the whole drawing on every frame for a shape that fades inside it, which
+  is why the fairy lights' bulbs are `<span>`s over the wire's drawing. A frame loop in script
+  runs only while something is moving and stops when it settles (the cake-topper pair, the
+  prints, the journey's vine); the pair in the hero move only when a visitor moves them.
 - **Facts.** No invented facts: unknowns stay bracketed in `wedding.ts`.
 - **Security.** The browser only ever holds Supabase's publishable key (the build refuses a
   secret one). No `dangerouslySetInnerHTML` with guest data.

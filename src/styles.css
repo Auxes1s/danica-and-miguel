@@ -226,7 +226,9 @@ html:not([data-sweep])::view-transition-new(root) {
   animation-timing-function: var(--ease-soft);
 }
 
-/* A fairy light breathing: its halo brightens and dims, each light at its own pace (`--d`). */
+/* A fairy light breathing: its halo brightens and dims, each light at its own pace (`--d`).
+   Each of these names both ends of its fade, so every browser can hand it to the compositor,
+   and goes on a box of its own (CLAUDE.md, "Nothing costs a frame at rest"). */
 @utility twinkle {
   animation: twinkle var(--t, 2.6s) ease-in-out infinite alternate;
   animation-delay: var(--d, 0s);
@@ -237,6 +239,9 @@ html:not([data-sweep])::view-transition-new(root) {
 @keyframes twinkle {
   from {
     opacity: 0.12;
+  }
+  to {
+    opacity: 1;
   }
 }
 /* The bulb itself flickers too, but never goes out. */
@@ -251,10 +256,45 @@ html:not([data-sweep])::view-transition-new(root) {
   from {
     opacity: 0.55;
   }
+  to {
+    opacity: 1;
+  }
+}
+/* A firefly in the dusk: the same breath, never as bright as a bulb (it rests at `opacity-75`). */
+@utility twinkle-soft {
+  animation: twinkle-soft var(--t, 2.6s) ease-in-out infinite alternate;
+  animation-delay: var(--d, 0s);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes twinkle-soft {
+  from {
+    opacity: 0.12;
+  }
+  to {
+    opacity: 0.75;
+  }
 }
 
-[data-lights-paused] :is(.twinkle, .twinkle-core) {
+[data-lights-paused] :is(.twinkle, .twinkle-core, .twinkle-soft) {
   animation-play-state: paused;
+}
+
+/* A fairy light's halo (FairyLights sizes and places its box): warm at the bulb, gone at the
+   edge. A box of its own, not a shape in the string's SVG, so a phone fades it without drawing
+   the string again. The stops in between keep the amber of the SVG gradient it replaced. */
+.fairy-halo {
+  background: radial-gradient(
+    closest-side,
+    rgb(255 244 214 / 0.95),
+    rgb(255 226 171 / 0.75) 17.5%,
+    rgb(255 207 127 / 0.55) 35%,
+    rgb(255 201 118 / 0.41) 51.25%,
+    rgb(255 196 110 / 0.275) 67.5%,
+    rgb(255 190 101 / 0.14) 83.75%,
+    rgb(255 184 92 / 0)
+  );
 }
 
 /* A fairy light switching on, `--on` after the page opens (opacity only, so it is the same
