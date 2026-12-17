@@ -3,15 +3,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { wedding } from '@/content/wedding'
 import { daysUntil } from '@/lib/format'
 
-import { CakeTopper } from './cake-topper'
+import { CoupleInLights } from './couple-in-lights'
 
 /**
- * The countdown, kept quiet: the couple as a cake-topper pair, and the days left as one small
+ * The countdown, kept quiet: the couple drawn in fairy lights, and the days left as one small
  * line under them ("204 days to go"), set like the small capitals elsewhere on the site. This is
  * the room they stand in (size and place it with `className`): the two sit in the middle of it,
  * on the page's centre line, and the pair take their size from the room's height, so they fill
  * it without crowding the date above or the buttons below. `onKiss` is the pair's (see
- * `cake-topper.tsx`).
+ * `couple-in-lights.tsx`).
  *
  * The pair are in the prerendered page. The clock is read after mount only, so the prerendered
  * page holds no time and no number; the line keeps its height while it is empty, so nothing moves
@@ -54,7 +54,7 @@ export function DaysToGo({ className = '', onKiss }: { className?: string; onKis
           (the box's height less the line), between a floor and a ceiling. */}
       <div className="absolute inset-x-0 inset-y-[9%] flex flex-col items-center justify-center">
         {/* They rise in just after the buttons under them (their own `--after`, not the words'). */}
-        <CakeTopper onKiss={onKiss} className="enter h-[calc(100%-1.5rem)] max-h-38 min-h-14 shrink-0 [--after:1300ms]" />
+        <CoupleInLights onKiss={onKiss} className="enter h-[calc(100%-1.5rem)] max-h-38 min-h-14 shrink-0 [--after:1300ms]" />
         {/* The spacing after the last letter would pull the line off centre: the same again before the first. `--after`, set above, is inherited. */}
         <p className="mt-2 h-4 shrink-0 pl-[0.28em] text-eyebrow leading-4 font-medium whitespace-nowrap text-ivory uppercase">{shown && <span className="enter inline-block">{line}</span>}</p>
       </div>

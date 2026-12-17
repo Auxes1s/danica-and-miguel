@@ -47,7 +47,7 @@ function watchHero(hero: HTMLElement | null) {
  * The first screen: French Blue at dusk, and a garland of greenery hung with fairy lights across
  * the top. The page opens with the lights coming on, one after another along the wire, and the
  * light of them coming up behind; then the names arrive out of a soft blur, Danica first. The
- * two of them stand under the date as a cake-topper pair, with the days left as a quiet line
+ * two of them stand under the date, drawn in fairy lights, with the days left as a quiet line
  * beneath; when they kiss, the light of the garland swells for a moment. Everything that
  * matters stays within the first screen: the hero runs under Safari's toolbar (`lvh`), its content
  * stops short of it (`svh`).

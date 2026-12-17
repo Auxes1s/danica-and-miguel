@@ -311,7 +311,7 @@ html:not([data-sweep])::view-transition-new(root) {
 }
 
 /* A light swelling and settling back, once (opacity only, so it is the same under reduced
-   motion): the warmth when the cake-topper pair kiss. Give it a new `key` to play it again. */
+   motion): the warmth when the couple in the hero kiss. Give it a new `key` to play it again. */
 @utility swell {
   animation: swell 1.5s var(--ease-soft) both;
 }

@@ -14,7 +14,7 @@ const BULB = 1.9
 const share = (part: number, whole: number) => `${+((part / whole) * 100).toFixed(3)}%`
 
 // Pause a whole string between visits, keeping each bulb's place in its cycle.
-function watchLights(element: HTMLElement | null) {
+export function watchLights(element: HTMLElement | null) {
   if (!element) return
   const visibility = new IntersectionObserver(([entry]) => {
     element.toggleAttribute('data-lights-paused', !entry.isIntersecting)

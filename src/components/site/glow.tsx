@@ -13,7 +13,7 @@ const LIGHTS = {
  * filters, so the softness is in the gradient, never a blur). Absolutely placed by `className`.
  *
  * Only for light that has a source: the warmth behind a string of fairy lights at dusk (the
- * hero, the closing) or a moment (the cake-topper's kiss). Never as a pool of colour on paper:
+ * hero, the closing, the couple drawn in lights) or a moment (their kiss). Never as a pool of colour on paper:
  * the backdrops are ivory, linen, French Blue and photographs (CLAUDE.md, "One look").
  */
 export function Glow({ light, strength = 0.55, className = '', style }: { light: keyof typeof LIGHTS; strength?: number; className?: string; style?: CSSProperties }) {
