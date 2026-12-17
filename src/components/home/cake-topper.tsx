@@ -9,21 +9,25 @@ import { REACH, newPair, rest, step } from './topper-physics'
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 /** The drawing's box, the line their feet stand on, and where each stands along it. */
-const VIEW = { width: 120, height: 104 }
-const FEET = 96
+const VIEW = { width: 120, height: 120 }
+const FEET = 112
 const STANDS = { bride: 48, groom: 82 } as const
 type Who = keyof typeof STANDS
 /** Where their heads meet, as a share of the box: the sparks and the warm light start here. */
-const KISS = { left: '54%', top: '13%' } satisfies CSSProperties
+const KISS = { left: '54%', top: '24.5%' } satisfies CSSProperties
 /** How long a tap keeps them leaning in. */
 const KISS_MS = 650
-/** Their skin, its shade under the chin, and their hair (the ink of the type, a touch deeper). */
-const SKIN = '#f2d2aa'
-const SHADE = '#e2bd92'
-const HAIR = '#12283f'
-/** The garland's leaf (as in `fairy-lights.tsx` and `sprig.tsx`), and where the leaves sit on the left half of the sprig the pair stand on, measured from the foot line: the right half is its mirror. */
+/** Their hair: the ink of the type. Everything else on them is one of the page's own colours. */
+const HAIR = 'var(--color-ink)'
+const SKIN = 'var(--color-champagne)'
+/** The fine line round every ivory or blue shape, as round the garland's petals. */
+const LINE = { stroke: 'var(--color-champagne)', strokeWidth: 0.5, strokeLinejoin: 'round', strokeLinecap: 'round' } as const
+/** The garland's leaf and the turns of its flower's five petals (as in `fairy-lights.tsx` and `sprig.tsx`). */
 const LEAF = 'M0 0 C7 -9 21 -9 28 0 C21 9 7 9 0 0Z'
-const LEAVES = [
+const PETAL_ANGLES = [0, 72, 144, 216, 288]
+type LeafAt = { x: number; y: number; r: number; s: number; light: boolean }
+/** Where the leaves sit on the left half of the sprig the pair stand on, measured from the foot line: the right half is its mirror. */
+const LEAVES: LeafAt[] = [
   { x: 27.5, y: 1.1, r: 208, s: 0.24, light: true },
   { x: 21.5, y: 1.8, r: 156, s: 0.24, light: false },
   { x: 16, y: 1.3, r: 216, s: 0.25, light: false },
@@ -31,6 +35,72 @@ const LEAVES = [
   { x: 7.4, y: -2.5, r: 230, s: 0.23, light: true },
   { x: 4.3, y: -4.9, r: 240, s: 0.19, light: false },
 ]
+/**
+ * The garden arch behind them, in the drawing's own units: the hoop, the leaves up its left half
+ * in pairs (the right half is their mirror), its few bulbs (mirrored too), and its blooms, which
+ * are not mirrored, so the arch is not quite the same on both sides.
+ */
+const HOOP = `M14 ${FEET - 2} V52 A46 47 0 0 1 106 52 V${FEET - 2}`
+const ARCH_LEAVES: LeafAt[] = [
+  { x: 14, y: 102.37, r: -135, s: 0.25, light: true },
+  { x: 14, y: 102.37, r: -41, s: 0.21, light: false },
+  { x: 14, y: 93.11, r: -131, s: 0.27, light: false },
+  { x: 14, y: 93.11, r: -45, s: 0.23, light: false },
+  { x: 14, y: 83.85, r: -127, s: 0.29, light: true },
+  { x: 14, y: 83.85, r: -49, s: 0.25, light: true },
+  { x: 14, y: 74.59, r: -134, s: 0.25, light: true },
+  { x: 14, y: 74.59, r: -42, s: 0.21, light: false },
+  { x: 14, y: 65.34, r: -130, s: 0.27, light: false },
+  { x: 14, y: 65.34, r: -46, s: 0.23, light: false },
+  { x: 14, y: 56.08, r: -126, s: 0.29, light: true },
+  { x: 14, y: 56.08, r: -50, s: 0.25, light: true },
+  { x: 14.29, y: 46.77, r: -127, s: 0.25, light: true },
+  { x: 14.29, y: 46.77, r: -37, s: 0.21, light: false },
+  { x: 16.2, y: 37.64, r: -112, s: 0.27, light: false },
+  { x: 16.2, y: 37.64, r: -30, s: 0.23, light: false },
+  { x: 19.85, y: 29.07, r: -96, s: 0.29, light: true },
+  { x: 19.85, y: 29.07, r: -22, s: 0.25, light: true },
+  { x: 25.08, y: 21.41, r: -92, s: 0.25, light: true },
+  { x: 25.08, y: 21.41, r: -4, s: 0.21, light: false },
+  { x: 31.69, y: 14.96, r: -77, s: 0.27, light: false },
+  { x: 31.69, y: 14.96, r: 3, s: 0.23, light: false },
+  { x: 39.42, y: 9.97, r: -72, s: 0.29, light: true },
+  { x: 39.42, y: 9.97, r: 22, s: 0.25, light: true },
+  { x: 47.96, y: 6.64, r: -56, s: 0.25, light: true },
+  { x: 47.96, y: 6.64, r: 30, s: 0.21, light: false },
+]
+const ARCH_BULBS = [
+  { x: 14, y: 69.99 },
+  { x: 15.02, y: 42.18 },
+  { x: 22.29, y: 25.08 },
+  { x: 43.65, y: 8.07 },
+]
+const ARCH_BLOOMS = [
+  { x: 35.93, y: 11.95, size: 0.52, turn: -30 },
+  { x: 52.19, y: 6.37, size: 0.36, turn: 12 },
+  { x: 20.33, y: 27.35, size: 0.34, turn: 40 },
+  { x: 99.17, y: 27.35, size: 0.46, turn: 28 },
+  { x: 106, y: 53.22, size: 0.32, turn: -14 },
+]
+
+/** One of the garland's leaves, in either of its two greens. */
+function Leaf({ x, y, r, s, light }: LeafAt) {
+  return <path d={LEAF} fill={light ? GREENS_ON_BLUE.light : GREENS_ON_BLUE.deep} opacity={light ? 0.95 : 0.9} transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />
+}
+
+/** One of the garland's wildflowers: five ivory petals with a fine champagne line, round a warm centre. */
+function Bloom({ x, y, size, turn = 0 }: { x: number; y: number; size: number; turn?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`}>
+      <g fill="var(--color-ivory)" stroke="var(--color-champagne)" strokeWidth="0.65">
+        {PETAL_ANGLES.map((angle) => (
+          <ellipse key={angle} cy="-6" rx="4" ry="6" transform={`rotate(${angle})`} />
+        ))}
+      </g>
+      <circle r="2.65" fill="var(--color-glow)" />
+    </g>
+  )
+}
 
 /**
  * The pair's movement: `svg`, `bride` and `groom` go on the drawing and its two figures, and the
@@ -169,14 +239,17 @@ function useTopper(onKiss: () => void) {
 }
 
 /**
- * Danica and Miguel as a cake-topper pair: two small figures in the site's own colours (her gown
- * and veil in ivory, his suit in the ink of the type, a little of the fairy lights' gold on each),
- * standing on a sprig of the garland's greenery. `className` sizes and places them: give it a
- * height, and the width follows. They are a toy:
- * drag either one sideways and it leans, let go and it sways back; bring one close and the other
- * leans in; tap them (or press Enter) and they kiss, with a spray of warm sparks and a swell of
- * light. `onKiss` tells the page each time their heads meet.
+ * Danica and Miguel as a cake-topper pair, drawn in the hero's own hand: ivory shapes with a fine
+ * champagne line, like the garland's flowers. Her gown and veil are ivory, his suit is French Blue
+ * (lit, so it stands off the blue behind it), her bouquet, the flower in her hair and the one on
+ * his lapel are the garland's wildflower, and they hold hands under a small garden arch wound with
+ * its leaves, its blooms and a few warm bulbs. They stand on a sprig of the same greenery.
+ * `className` sizes and places them: give it a height, and the width follows. They are a toy:
+ * drag either one sideways and it leans (their hands part), let go and it sways back; bring one
+ * close and the other leans in; tap them (or press Enter) and they kiss, with a spray of warm
+ * sparks and a swell of light. `onKiss` tells the page each time their heads meet.
  *
+ * The arch and its bulbs are still: only the two figures ever move, and only under a finger.
  * A finger moving up or down on them still scrolls the page (`touch-pan-y`).
  */
 export function CakeTopper({ onKiss, className = '', style }: { onKiss?: () => void; className?: string; style?: CSSProperties }) {
@@ -188,11 +261,12 @@ export function CakeTopper({ onKiss, className = '', style }: { onKiss?: () => v
   })
   // The drawing's own shading and floor line, by ids that are this drawing's alone.
   const id = useId()
-  const [gown, veil, suit, floor] = ['gown', 'veil', 'suit', 'floor'].map((part) => `${id}${part}`)
+  const [gown, veil, suit, halo, floor] = ['gown', 'veil', 'suit', 'halo', 'floor'].map((part) => `${id}${part}`)
+  const cloth = `url(#${suit})`
   return (
     <button
       type="button"
-      aria-label={`${first} and ${second}, as a cake topper. Tap them for a kiss.`}
+      aria-label={`${first} and ${second}, as a cake topper under a garden arch. Tap them for a kiss.`}
       className={`relative cursor-grab touch-pan-y rounded-xs select-none [-webkit-touch-callout:none] focus-visible:outline-offset-4 focus-visible:outline-ivory active:cursor-grabbing ${className}`}
       style={{ aspectRatio: `${VIEW.width} / ${VIEW.height}`, ...style }}
       {...handlers}
@@ -201,80 +275,114 @@ export function CakeTopper({ onKiss, className = '', style }: { onKiss?: () => v
       {kisses > 0 && <Glow key={kisses} light="warm" strength={0.5} className="swell size-28 -translate-1/2" style={KISS} />}
       <svg ref={svg} aria-hidden viewBox={`0 0 ${VIEW.width} ${VIEW.height}`} className="pointer-events-none relative block size-full overflow-visible">
         <defs>
-          <linearGradient id={gown} x1="1" y1="0" x2="0" y2="0.25">
+          <linearGradient id={gown} x1="1" y1="0" x2="0" y2="0.3">
             <stop offset="0" stopColor="#fffdf8" />
-            <stop offset="0.5" stopColor="#fbf8f1" />
-            <stop offset="1" stopColor="#dbe6f1" />
+            <stop offset="0.55" stopColor="var(--color-ivory)" />
+            <stop offset="1" stopColor="var(--color-mist)" />
           </linearGradient>
           <linearGradient id={veil} gradientUnits="userSpaceOnUse" x1="0" y1="-88" x2="0" y2="0">
-            <stop offset="0" stopColor="#fbf8f1" stopOpacity="0.78" />
-            <stop offset="1" stopColor="#fbf8f1" stopOpacity="0.16" />
+            <stop offset="0" stopColor="var(--color-ivory)" stopOpacity="0.7" />
+            <stop offset="1" stopColor="var(--color-ivory)" stopOpacity="0.14" />
           </linearGradient>
+          {/* French Blue, lit: lighter on her side. */}
           <linearGradient id={suit} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#27507c" />
-            <stop offset="0.55" stopColor="#19395b" />
-            <stop offset="1" stopColor="#132c47" />
+            <stop offset="0" stopColor="#4aa3e0" />
+            <stop offset="0.5" stopColor="var(--color-azure)" />
+            <stop offset="1" stopColor="#1c79bd" />
           </linearGradient>
+          <radialGradient id={halo}>
+            <stop offset="0" stopColor="#fff4d6" stopOpacity="0.95" />
+            <stop offset="0.35" stopColor="var(--color-glow)" stopOpacity="0.5" />
+            <stop offset="1" stopColor="var(--color-glow)" stopOpacity="0" />
+          </radialGradient>
           {/* Nothing of them shows below the sprig: a hem or a heel that tips down as they lean stops at it. */}
           <clipPath id={floor}>
             <rect x={-VIEW.width} y={-VIEW.height} width={VIEW.width * 3} height={VIEW.height + FEET + 0.8} />
           </clipPath>
         </defs>
+        {/* The arch, behind them: a thin hoop like the garland's wire, its leaves, bulbs and blooms. Drawn light, never animated. */}
+        <path d={HOOP} fill="none" stroke="var(--color-ivory)" strokeOpacity="0.38" strokeWidth="0.6" />
+        {[false, true].map((mirrored) => (
+          <g key={String(mirrored)} transform={mirrored ? `translate(${VIEW.width} 0) scale(-1 1)` : undefined}>
+            {ARCH_LEAVES.map((leaf, i) => (
+              <Leaf key={i} {...leaf} />
+            ))}
+            {ARCH_BULBS.map((bulb) => (
+              <g key={bulb.y} transform={`translate(${bulb.x} ${bulb.y})`}>
+                <circle r="5.5" fill={`url(#${halo})`} opacity="0.85" />
+                <circle r="0.95" fill="#fff6df" />
+              </g>
+            ))}
+          </g>
+        ))}
+        {ARCH_BLOOMS.map((bloom) => (
+          <Bloom key={bloom.x} {...bloom} />
+        ))}
         <g clipPath={`url(#${floor})`}>
           <g ref={groom}>
             <g transform={`translate(${STANDS.groom} ${FEET})`}>
-              <ellipse cx="-4.6" cy="-1" rx="3.4" ry="1.5" fill="#0e2236" />
-              <ellipse cx="4.6" cy="-1" rx="3.4" ry="1.5" fill="#0e2236" />
-              <path d="M-7.6 -45 L-7 -1.6 L-2 -1.6 L0 -36 L2 -1.6 L7 -1.6 L7.6 -45Z" fill={`url(#${suit})`} />
-              <ellipse cx="-11.3" cy="-39.8" rx="1.5" ry="2.1" fill={SKIN} />
-              <ellipse cx="11.3" cy="-39.8" rx="1.5" ry="2.1" fill={SKIN} />
-              {/* His jacket, lit from her side, with its seams and one button. */}
-              <path d="M-3.2 -77.4 C-6.6 -77 -10.6 -75.8 -11.9 -72.2 C-13.2 -65 -13.4 -52 -12.9 -41.6 L-9.8 -41.6 L-9.4 -43.6 L9.4 -43.6 L9.8 -41.6 L12.9 -41.6 C13.4 -52 13.2 -65 11.9 -72.2 C10.6 -75.8 6.6 -77 3.2 -77.4 Z" fill={`url(#${suit})`} />
-              <path d="M-8.8 -67 C-9.6 -59 -9.8 -50 -9.6 -43.6 M8.8 -67 C9.6 -59 9.8 -50 9.6 -43.6 M0 -62.5 L0 -43.6" fill="none" stroke="#0c1f33" strokeOpacity="0.6" strokeWidth="0.7" strokeLinecap="round" />
-              <path d="M-3 -77.4 L0 -63.5 L3 -77.4 Z" fill="var(--color-ivory)" />
-              <path d="M-3 -77.4 L-0.2 -62.5 M3 -77.4 L0.2 -62.5" fill="none" stroke="#4a739f" strokeWidth="0.7" strokeLinecap="round" />
-              <circle cy="-56" r="0.7" fill="#4a739f" />
-              <rect x="-2.1" y="-80.6" width="4.2" height="4" fill={SHADE} />
-              <path d="M-3.3 -78.2 L0 -76.6 L-3.3 -75 Z M3.3 -78.2 L0 -76.6 L3.3 -75 Z" fill="var(--color-glow)" />
-              <ellipse cx="-7.6" cy="-67.2" rx="2.2" ry="1" fill={GREENS_ON_BLUE.light} transform="rotate(-35 -7.6 -67.2)" />
-              <circle cx="-6.2" cy="-68.6" r="1.5" fill="#fffdf8" />
-              <circle cx="-6.2" cy="-68.6" r="0.5" fill="var(--color-glow)" />
-              <ellipse cy="-85.8" rx="5.6" ry="6.6" fill={SKIN} />
-              <path d="M-5.8 -86.2 C-6.6 -94.2 6.2 -95 6 -86.6 C5 -89.8 2 -91.4 -1 -90.6 C-3.4 -90 -5.2 -88.4 -5.8 -86.2Z" fill={HAIR} />
+              <ellipse cx="-4.5" cy="-1" rx="3.3" ry="1.4" fill={HAIR} />
+              <ellipse cx="4.5" cy="-1" rx="3.3" ry="1.4" fill={HAIR} />
+              <path d="M-7.4 -45 L-6.8 -1.7 L-2 -1.7 L0 -36 L2 -1.7 L6.8 -1.7 L7.4 -45Z" fill={cloth} {...LINE} strokeWidth="0.45" />
+              {/* His far sleeve hangs; his jacket has one seam and two buttons; his near sleeve reaches for her hand. */}
+              <path d="M9.2 -75.2 C11.6 -74.6 12.4 -72 12.6 -68 C13.1 -58 13 -50 12.7 -41.4 L9.7 -41.4 C9.9 -50 9.6 -60 8.6 -68 Z" fill={cloth} {...LINE} strokeWidth="0.45" />
+              <ellipse cx="11.2" cy="-39.6" rx="1.45" ry="2" fill={SKIN} />
+              <path d="M-3.2 -77.2 C-6.6 -76.8 -9.8 -75.8 -10.6 -72.5 L-9.5 -43.4 L9.5 -43.4 L10.6 -72.5 C9.8 -75.8 6.6 -76.8 3.2 -77.2 Z" fill={cloth} {...LINE} strokeWidth="0.45" />
+              <path d="M0 -62.3 L0 -43.4" fill="none" stroke="var(--color-ivory)" strokeOpacity="0.55" strokeWidth="0.45" strokeLinecap="round" />
+              <ellipse cx="-18.1" cy="-42.3" rx="1.45" ry="2" fill={SKIN} transform="rotate(18 -18.1 -42.3)" />
+              <path d="M-9.2 -75.2 C-12 -74.6 -13 -72 -13.6 -68 C-15 -59 -17 -51 -19.1 -44.7 L-16.2 -43.7 C-14 -50 -11.4 -58 -9.6 -66 Z" fill={cloth} {...LINE} strokeWidth="0.45" />
+              <path d="M-3 -77.2 L0 -62.8 L3 -77.2 Z" fill="#fffdf8" />
+              <path d="M-3.1 -77.3 L-5 -70.5 L-0.1 -62.4 M3.1 -77.3 L5 -70.5 L0.1 -62.4" fill="none" stroke="var(--color-ivory)" strokeOpacity="0.85" strokeWidth="0.5" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cy="-56.2" r="0.6" fill="var(--color-champagne)" />
+              <circle cy="-50.6" r="0.6" fill="var(--color-champagne)" />
+              <path d="M-2 -80.4 L-2.2 -76.4 L2.2 -76.4 L2 -80.4 Z" fill={SKIN} />
+              <path d="M-2 -79.4 Q0 -77.8 2 -79.4 L2 -80.4 L-2 -80.4 Z" fill="var(--color-gold)" opacity="0.35" />
+              <path d="M-3.4 -78.2 L0 -76.5 L-3.4 -74.8 Z M3.4 -78.2 L0 -76.5 L3.4 -74.8 Z" fill="var(--color-glow)" />
+              <Leaf x={-6.6} y={-67.6} r={-215} s={0.14} light />
+              <Bloom x={-6.4} y={-68.6} size={0.2} turn={14} />
+              <ellipse cy="-85.6" rx="5.1" ry="6" fill={SKIN} />
+              <path d="M-5.2 -86.4 C-6 -93.8 6 -94.6 5.6 -86 C5.5 -84.6 5.2 -83.4 4.8 -82.6 C4.9 -85.6 3.6 -88.6 0.6 -89.4 C-2 -90.1 -4.4 -88.8 -5.2 -86.4Z" fill={HAIR} />
             </g>
           </g>
           <g ref={bride}>
             <g transform={`translate(${STANDS.bride} ${FEET})`}>
-              {/* Her veil falls behind her and thins towards the floor; her gown has a small train and two soft folds. */}
-              <path d="M-1.6 -87.6 C-9.5 -81 -14.5 -60 -17 -38 C-18.8 -22 -22.5 -8.5 -29.5 -0.8 C-23 -1.6 -16 -3.4 -12 -8 C-10 -27 -8 -56 -4.6 -77 Z" fill={`url(#${veil})`} />
-              <path d="M-4.7 -51.5 C-6.8 -37 -13 -13 -28 -1 L-28 0 L13.6 0 C11.2 -18 7.4 -38 4.7 -51.5 Z" fill={`url(#${gown})`} />
-              <path d="M-1.2 -49 C-3 -33 -9 -12 -17 -1.5 M1.8 -49 C2.6 -33 5 -14 7 -1.2" fill="none" stroke="#c9c2b2" strokeOpacity="0.75" strokeWidth="0.6" strokeLinecap="round" />
-              <rect x="-1.5" y="-76.6" width="3.8" height="5.6" fill={SHADE} />
-              <path d="M-6.4 -70.8 Q0 -73 6.4 -70.8 L5.7 -63.5 L-5.7 -63.5 Z" fill={SKIN} />
-              <path d="M-4.7 -51.5 C-5.6 -56 -6.2 -60 -5.8 -64.6 Q-3 -66.6 0 -64.4 Q3 -66.6 5.8 -64.6 C6.2 -60 5.6 -56 4.7 -51.5 Z" fill="#fffdf8" />
-              <path d="M-6.3 -69.6 L-7.3 -58.4 L-0.6 -51.6 M6.3 -69.6 L7.3 -58.4 L2.6 -51.8" fill="none" stroke={SKIN} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M-4.7 -51.5 Q0 -50 4.7 -51.5" fill="none" stroke="var(--color-champagne)" strokeWidth="1" />
-              <ellipse cx="0.5" cy="-80.8" rx="5.3" ry="6.2" fill={SKIN} />
-              <path d="M5.7 -82.6 C6 -89.2 -5.8 -89.8 -5.1 -80.6 C-5 -78.4 -4.2 -76.6 -3.2 -75.8 C-3.6 -79 -2.4 -82.8 0.8 -84.6 C2.8 -85.6 4.8 -84.8 5.7 -82.6 Z" fill={HAIR} />
-              <circle cx="-5.6" cy="-78.6" r="3" fill={HAIR} />
-              {/* Her bouquet: three leaves and three small blooms. */}
-              <ellipse cx="-2.6" cy="-49.4" rx="3" ry="1.2" fill={GREENS_ON_BLUE.deep} transform="rotate(150 -2.6 -49.4)" />
-              <ellipse cx="4.8" cy="-49.2" rx="3" ry="1.2" fill={GREENS_ON_BLUE.light} transform="rotate(30 4.8 -49.2)" />
-              <ellipse cx="1" cy="-46.8" rx="2.6" ry="1.1" fill={GREENS_ON_BLUE.deep} transform="rotate(80 1 -46.8)" />
-              <circle cx="-0.4" cy="-52.2" r="2.3" fill="#ffe7bd" />
-              <circle cx="3" cy="-52.6" r="2" fill="var(--color-glow)" />
-              <circle cx="1.4" cy="-49.8" r="1.9" fill="#fff" />
-              <circle cx="1.4" cy="-49.8" r="0.6" fill="var(--color-glow)" />
+              {/* Her veil falls behind her and thins towards the floor; her gown has a small train and three fine folds. */}
+              <path d="M-1.2 -86.4 C-9.5 -80 -14.6 -60 -17 -38 C-18.8 -22 -22.5 -8.5 -29.5 -0.6 C-23 -1.5 -16 -3.4 -12 -8 C-10 -27 -8 -56 -4.4 -77 Z" fill={`url(#${veil})`} />
+              <path d="M-1.2 -86.4 C-9.5 -80 -14.6 -60 -17 -38 C-18.8 -22 -22.5 -8.5 -29.5 -0.6" fill="none" stroke="var(--color-ivory)" strokeOpacity="0.55" strokeWidth="0.4" strokeLinecap="round" />
+              <circle cx="-4.9" cy="-80.6" r="2.9" fill={HAIR} />
+              <path d="M-4.2 -52 C-6.4 -37 -12.6 -13 -27.6 -1.2 L-27.6 0 L13.4 0 C11 -18 7.2 -38 4.2 -52 Z" fill={`url(#${gown})`} {...LINE} />
+              <path d="M-1 -49.5 C-3 -33 -9 -12 -17.4 -1.6 M1.9 -49.5 C2.7 -33 5 -14 7 -1.4 M-2.8 -45 C-6 -30 -12 -14 -22 -3.4" fill="none" stroke="var(--color-champagne)" strokeOpacity="0.9" strokeWidth="0.45" strokeLinecap="round" />
+              <path d="M-1.4 -76.4 L-1.7 -70.4 L2.5 -70.4 L2.2 -76.4 Z" fill={SKIN} />
+              <path d="M-1.4 -75.2 Q0.6 -73.6 2.2 -75.6 L2.2 -76.4 L-1.4 -76.4 Z" fill="var(--color-gold)" opacity="0.35" />
+              <path d="M-6.2 -70.4 Q0.4 -72.6 6.2 -70.4 L5.5 -63.4 L-5.5 -63.4 Z" fill={SKIN} />
+              {/* One arm holds her bouquet; the other reaches for his hand. */}
+              <path d="M-6.1 -69.4 L-7.2 -58.6 L-0.4 -52.4" fill="none" stroke={SKIN} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M6.1 -69.4 C8.4 -61 12 -51 15.9 -43" fill="none" stroke={SKIN} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M-4.2 -52 C-5.2 -56 -5.9 -60 -5.5 -64.4 Q-2.8 -66.5 0.2 -64.2 Q3 -66.5 5.6 -64.4 C6 -60 5.2 -56 4.2 -52 Z" fill="#fffdf8" {...LINE} />
+              <path d="M-4.2 -52 Q0 -50.6 4.2 -52" fill="none" stroke="var(--color-glow)" strokeWidth="0.9" strokeLinecap="round" />
+              <ellipse cx="0.7" cy="-80.9" rx="4.9" ry="5.8" fill={SKIN} />
+              <path d="M5.5 -82.6 C5.9 -88.8 -5.4 -89.6 -4.7 -80.8 C-4.6 -78.6 -3.9 -76.9 -2.9 -76.1 C-3.3 -79.2 -2.2 -82.8 0.9 -84.5 C2.8 -85.5 4.7 -84.7 5.5 -82.6 Z" fill={HAIR} />
+              <Bloom x={-5.6} y={-83.4} size={0.2} turn={20} />
+              {/* Her bouquet: four leaves and three of the garland's flowers. */}
+              <Leaf x={-1.6} y={-49.6} r={150} s={0.2} light={false} />
+              <Leaf x={3.8} y={-49.4} r={30} s={0.2} light />
+              <Leaf x={1} y={-48.2} r={82} s={0.19} light={false} />
+              <Leaf x={-0.6} y={-48.8} r={118} s={0.16} light />
+              <Bloom x={-1} y={-52.2} size={0.3} turn={-12} />
+              <Bloom x={3.2} y={-52.4} size={0.26} turn={30} />
+              <Bloom x={1.2} y={-49.8} size={0.24} turn={8} />
             </g>
           </g>
         </g>
-        {/* The sprig they stand on, in front of their feet: half a stem with the garland's leaves, and its mirror. */}
+        {/* The sprig they stand on, in front of their feet: half a stem with the garland's leaves and two of its flowers, and its mirror. */}
         {[false, true].map((mirrored) => (
           <g key={String(mirrored)} transform={mirrored ? `translate(${VIEW.width} ${FEET}) scale(-1 1)` : `translate(0 ${FEET})`}>
             <path d="M4 -5 C11 1 20 2.2 30 0.8 L60.5 0.8" fill="none" stroke={GREENS_ON_BLUE.deep} strokeWidth="0.85" strokeLinecap="round" />
             {LEAVES.map((leaf, i) => (
-              <path key={i} d={LEAF} fill={leaf.light ? GREENS_ON_BLUE.light : GREENS_ON_BLUE.deep} opacity={leaf.light ? 0.95 : 0.9} transform={`translate(${leaf.x} ${leaf.y}) rotate(${leaf.r}) scale(${leaf.s})`} />
+              <Leaf key={i} {...leaf} />
             ))}
+            <Bloom x={13.2} y={-2.6} size={0.42} turn={-18} />
+            <Bloom x={6.2} y={-6.6} size={0.28} turn={24} />
           </g>
         ))}
       </svg>

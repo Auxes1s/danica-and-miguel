@@ -52,9 +52,9 @@ export function DaysToGo({ className = '', onKiss }: { className?: string; onKis
       {/* The two of them and the line share the middle of the room: a box placed by insets, which
           are measured off the room as it was laid out, so the pair's height can be a share of it
           (the box's height less the line), between a floor and a ceiling. */}
-      <div className="absolute inset-x-0 inset-y-[14%] flex flex-col items-center justify-center">
+      <div className="absolute inset-x-0 inset-y-[9%] flex flex-col items-center justify-center">
         {/* They rise in just after the buttons under them (their own `--after`, not the words'). */}
-        <CakeTopper onKiss={onKiss} className="enter h-[calc(100%-1.5rem)] max-h-30 min-h-13 shrink-0 [--after:1300ms]" />
+        <CakeTopper onKiss={onKiss} className="enter h-[calc(100%-1.5rem)] max-h-38 min-h-14 shrink-0 [--after:1300ms]" />
         {/* The spacing after the last letter would pull the line off centre: the same again before the first. `--after`, set above, is inherited. */}
         <p className="mt-2 h-4 shrink-0 pl-[0.28em] text-eyebrow leading-4 font-medium whitespace-nowrap text-ivory uppercase">{shown && <span className="enter inline-block">{line}</span>}</p>
       </div>
