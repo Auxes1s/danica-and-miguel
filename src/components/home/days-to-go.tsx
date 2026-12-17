@@ -9,8 +9,9 @@ import { CoupleInLights } from './couple-in-lights'
  * The countdown, kept quiet: the couple drawn in fairy lights, and the days left as one small
  * line under them ("204 days to go"), set like the small capitals elsewhere on the site. This is
  * the room they stand in (size and place it with `className`): the two sit in the middle of it,
- * on the page's centre line, and the pair take their size from the room's height, so they fill
- * it without crowding the date above or the buttons below. `onKiss` is the pair's (see
+ * on the page's centre line, and the pair take their size from the room's height: they fill it,
+ * from just under the date to just over the buttons, and the ground they stand on runs out to
+ * the edges of the screen. `onKiss` is the pair's (see
  * `couple-in-lights.tsx`).
  *
  * The pair are in the prerendered page. The clock is read after mount only, so the prerendered
@@ -49,14 +50,14 @@ export function DaysToGo({ className = '', onKiss }: { className?: string; onKis
   }
   return (
     <div ref={room} className={`relative ${className}`}>
-      {/* The two of them and the line share the middle of the room: a box placed by insets, which
-          are measured off the room as it was laid out, so the pair's height can be a share of it
-          (the box's height less the line), between a floor and a ceiling. */}
-      <div className="absolute inset-x-0 inset-y-[9%] flex flex-col items-center justify-center">
+      {/* The two of them and the line fill the room: a box placed by insets, which are measured off
+          the room as it was laid out, so the pair's height can be a share of it (the box's height
+          less the line), between a floor and a ceiling. A little air over his head, and under the line. */}
+      <div className="absolute inset-x-0 top-[3%] bottom-2.5 flex flex-col items-center justify-center">
         {/* They rise in just after the buttons under them (their own `--after`, not the words'). */}
-        <CoupleInLights onKiss={onKiss} className="enter h-[calc(100%-1.5rem)] max-h-38 min-h-14 shrink-0 [--after:1300ms]" />
+        <CoupleInLights onKiss={onKiss} className="enter h-[calc(100%-1.375rem)] max-h-64 min-h-14 shrink-0 [--after:1300ms]" />
         {/* The spacing after the last letter would pull the line off centre: the same again before the first. `--after`, set above, is inherited. */}
-        <p className="mt-2 h-4 shrink-0 pl-[0.28em] text-eyebrow leading-4 font-medium whitespace-nowrap text-ivory uppercase">{shown && <span className="enter inline-block">{line}</span>}</p>
+        <p className="mt-1.5 h-4 shrink-0 pl-[0.28em] text-eyebrow leading-4 font-medium whitespace-nowrap text-ivory uppercase">{shown && <span className="enter inline-block">{line}</span>}</p>
       </div>
     </div>
   )

@@ -36,7 +36,7 @@ then the details, then updates. Guests open it on their phones, so design and ch
   A new page also goes in `PAGES` (`vite.config.ts`) and in `scripts/verify-static-build.mjs`.
 - `src/components/home/`: the homepage, in sections: `hero.tsx` (with `days-to-go.tsx`: the days
   left as a quiet line under `couple-in-lights.tsx`, the couple drawn in fairy lights under the
-  date, hand in hand, whose bulbs breathe like the garland's and who lean in and kiss when tapped), `save-the-date.tsx`, `our-story.tsx`, `word-cloud.tsx` (guests answer
+  date, hand in hand, on a string of the garland's lights, leaves and flowers that runs along the ground to the screen's edges, whose bulbs breathe like the garland's and who lean in and kiss when tapped), `save-the-date.tsx`, `our-story.tsx`, `word-cloud.tsx` (guests answer
   fun questions in a word: prompts in `wedding.words`, backends in `src/lib/words/`, like the RSVP's;
   each question is a tab and a row in `private.word_prompts`, and with more than three the tabs
   sit in rows of two, since four do not fit a phone's width in one row),
