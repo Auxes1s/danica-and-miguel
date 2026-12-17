@@ -205,8 +205,9 @@ export const wedding = {
 
   /**
    * The word cloud on the home page: anyone may answer, a word or two, and everyone sees the
-   * answers grow. Change, add or remove questions freely (keep 2 or 3: they are tabs). The ids
-   * are stored with each answer: keep them in step with `private.word_prompts` in the migration.
+   * answers grow. Change, add or remove questions freely (they are tabs: up to three sit in one
+   * row, more than three in rows of two). The ids are stored with each answer: keep them in step
+   * with `private.word_prompts` in the migrations.
    */
   words: {
     prompts: [
@@ -240,6 +241,14 @@ export const wedding = {
           ['Danguel', 8], ['Miganica', 6], ['Dami', 5], ['Daniguel', 4], ['Mida', 3], ['Migica', 3],
           ['Miguelica', 2], ['Team Dami', 2], ['Danimig', 1], ['Dangoals', 1],
         ],
+      },
+      {
+        id: 'love-you-first',
+        tab: 'I love you',
+        ask: 'Who said “I love you” first?',
+        maxWords: 1,
+        choices: ['Danica', 'Miguel'],
+        samples: [['Danica', 10], ['Miguel', 9]],
       },
     ] satisfies WordPrompt[],
   },

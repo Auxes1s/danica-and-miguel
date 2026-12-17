@@ -17,6 +17,13 @@ import { Heading } from './heading'
 /** How many words the cloud shows at most: enough to feel full, few enough to read. */
 const MOST = 22
 
+/**
+ * Three question tabs fit a phone's width in one row; a fourth does not. More than three sit in
+ * rows of two instead, each tab half the block's width, and the block takes the corner the glass
+ * kit gives its stacked tabs (a tab's half-height plus the padding).
+ */
+const TAB_ROWS = '!grid min-w-[15rem] grid-cols-2 rounded-[20px]'
+
 /** A small, stable number from a word, so its colour and slant are the same on every visit. */
 function hash(text: string) {
   let h = 2166136261
@@ -338,7 +345,7 @@ export function WordCloud() {
           }}
           options={prompts.map((p) => ({ value: p.id, label: p.tab }))}
           highlightClassName="bg-white"
-          className="!bg-ivory/90"
+          className={`!bg-ivory/90 ${prompts.length > 3 ? TAB_ROWS : ''}`}
         />
       </div>
 

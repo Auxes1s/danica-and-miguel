@@ -38,7 +38,9 @@ then the details, then updates. Guests open it on their phones, so design and ch
   left as a quiet line under `cake-topper.tsx`, the couple as a cake-topper pair on a sprig of
   greenery under the date, who sway when dragged and kiss when tapped; their springs are in
   `topper-physics.ts`), `save-the-date.tsx`, `our-story.tsx`, `word-cloud.tsx` (guests answer
-  fun questions in a word: prompts in `wedding.words`, backends in `src/lib/words/`, like the RSVP's),
+  fun questions in a word: prompts in `wedding.words`, backends in `src/lib/words/`, like the RSVP's;
+  each question is a tab and a row in `private.word_prompts`, and with more than three the tabs
+  sit in rows of two, since four do not fit a phone's width in one row),
   `photo-strip.tsx`,
   `dress-code.tsx`, `the-place.tsx` and `closing.tsx`.
 - `src/components/site/`: shared pieces:
@@ -57,8 +59,12 @@ then the details, then updates. Guests open it on their phones, so design and ch
   RPC functions. The `demo` backend keeps replies on the guest's device and is what `pnpm dev`
   uses when the two `VITE_SUPABASE_*` variables are unset; its sample codes do not exist in
   the real database.
-- `supabase/migrations/`: the database, in three files (word cloud, RSVP, photos), each
-  applied to the Supabase project as written. Tables live in schema `private` with row-level
+- `supabase/migrations/`: the database, in five files (word cloud, RSVP, photos, the word
+  cloud's moderation, its fourth question), each applied to the Supabase project as written.
+  The moderation file replaced the word cloud's two public functions and its header lists the
+  owner's moves (hide, block, wipe, switch off): a later change to `words_list` or
+  `words_submit` starts from that file, not from the first one. Tables live in schema `private`
+  with row-level
   security on and no policies; the site may only call the named functions. Each file's header
   says how to do the day-to-day from the Supabase dashboard: add an invitation
   (`private.add_party`), export the guest list (`private.rsvp_guest_list`,
