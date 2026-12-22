@@ -127,7 +127,7 @@ export function Hero() {
         </div>
 
         {/* The pair and the days left, in the room between the date and the RSVP (held from the first paint): in the middle of it, on the page's centre line. */}
-      <DaysToGo className="min-h-[clamp(5rem,16svh,9rem)] flex-1 tiny:min-h-[6.75rem] short:col-start-2 short:row-span-5 short:row-start-1 short:mt-12 short:min-h-52" onKiss={() => setKisses((n) => n + 1)} />
+      <DaysToGo className="min-h-[clamp(6rem,16svh,9rem)] flex-1 tiny:min-h-[6.75rem] short:col-start-2 short:row-span-5 short:row-start-1 short:mt-12 short:min-h-52" onKiss={() => setKisses((n) => n + 1)} />
 
         {/* The glass buttons rise in: let the glass follow them while they move. The menu sits beside
           RSVP, in thumb reach and clear of the lights, and its list swells upwards. */}
