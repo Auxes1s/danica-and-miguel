@@ -1,4 +1,4 @@
-import { useId, type CSSProperties } from 'react'
+import { useId, type ComponentProps, type CSSProperties } from 'react'
 
 const LEAF = 'M0 0 C7 -9 21 -9 28 0 C21 9 7 9 0 0Z'
 const LOBES = 6
@@ -214,6 +214,30 @@ export function FairyLights({
           </span>
         )
       })}
+    </div>
+  )
+}
+
+/**
+ * A string of lights wide enough for any window. One FairyLights is a phone's width of wire,
+ * drawn in its box: stretched across a desktop its bulbs and leaves would smear. So a wider box
+ * hangs more of them side by side, pinned up where they meet, each about as wide as on a phone.
+ *
+ * `more` is one entry per extra swag: the classes that bring it in (`hidden md:block`). A swag
+ * that isn't shown costs nothing. `className` places the whole string. The journey's vine climbs
+ * one swag only: the first (`vine="left"`) or the last (`right`).
+ */
+export function Garland({ more, className = '', vine, on, ...lights }: { more: string[] } & ComponentProps<typeof FairyLights>) {
+  const swag = (key: string, shown: string, index: number, climbs: boolean) => (
+    <div key={key} className={`relative h-full min-w-0 flex-1 ${shown}`}>
+      <FairyLights {...lights} vine={climbs ? vine : undefined} on={on === undefined ? undefined : on + index * 220} className="inset-0" />
+    </div>
+  )
+  const extras = more.map((shown, i) => swag(shown, shown, vine === 'right' ? i : i + 1, false))
+  const own = swag('own', '', vine === 'right' ? more.length : 0, true)
+  return (
+    <div aria-hidden className={`pointer-events-none absolute flex ${className}`}>
+      {vine === 'right' ? [...extras, own] : [own, ...extras]}
     </div>
   )
 }

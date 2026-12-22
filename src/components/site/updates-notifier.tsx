@@ -1,9 +1,12 @@
 import { useLocation, useRouter } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 
-import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
 import { updates } from '@/content/updates'
 import { hasVisitedUpdates, unseenUpdateIds } from '@/lib/seen'
+
+// Fetched only when there is a toast to show, which is rare: no page waits for it.
+const loadToasts = () => import('@/components/liquid-glass/glass-toast')
+const GlassToaster = lazy(() => loadToasts().then((m) => ({ default: m.GlassToaster })))
 
 const SHOWN = 'md:updates-toast'
 
@@ -30,7 +33,8 @@ export function UpdatesNotifier() {
     const fresh = updates.filter((u) => unseenUpdateIds().has(u.id))
     if (!fresh.length) return
     setToasting(true)
-    const id = setTimeout(() => {
+    const id = setTimeout(async () => {
+      const { toast } = await loadToasts()
       toast(fresh.length === 1 ? 'New update' : `${fresh.length} new updates`, {
         description: fresh[0].title,
         action: { label: 'Read', onAction: () => router.navigate({ to: '/updates' }) },
@@ -39,5 +43,9 @@ export function UpdatesNotifier() {
     return () => clearTimeout(id)
   }, [pathname, router])
   // Toasts stand at the top on a phone, clear of the thumb.
-  return toasting ? <GlassToaster side="top" align="center" aria-label="Notifications" /> : null
+  return toasting ? (
+    <Suspense fallback={null}>
+      <GlassToaster side="top" align="center" aria-label="Notifications" />
+    </Suspense>
+  ) : null
 }

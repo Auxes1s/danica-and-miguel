@@ -47,7 +47,7 @@ export function SiteMenu({
   className = '',
 }: {
   on?: keyof typeof TONES
-  /** `lg` (48px) beside a large button, as in the home hero's last row. */
+  /** 44px tall, or `lg` (48px) beside a large button, as in the home hero's last row. */
   size?: 'md' | 'lg'
   /** Where the list swells out to: `top` for a pill at the bottom of the screen. */
   side?: 'top' | 'bottom'
@@ -60,9 +60,10 @@ export function SiteMenu({
   return (
     <GlassDropdownMenu tempo="quick">
       {/* The hairline ring is the look without WebGL2: the kit drops it once the glass draws. */}
-      <GlassButtonGroup aria-label="Site" size={size} className={`ring-1 ring-inset ${tone.pill} ${className}`}>
+      <GlassButtonGroup aria-label="Site" size={size} className={`p-0! ring-1 ring-inset ${tone.pill} ${className}`}>
+        {/* The item fills the pill, so all of it takes the tap: 44px, or 48 beside a large button. */}
         <GlassDropdownMenuTrigger asChild>
-          <GlassButtonGroupItem className="font-medium">
+          <GlassButtonGroupItem className={`font-medium ${size === 'lg' ? 'h-12! px-5.5!' : 'h-11! px-4.5!'}`}>
             <HugeiconsIcon icon={MenuTwoLineIcon} />
             Menu
           </GlassButtonGroupItem>
@@ -73,7 +74,7 @@ export function SiteMenu({
           <GlassDropdownMenuItem
             key={page.to}
             aria-current={page.to === current ? 'page' : undefined}
-            className={`${tone.item} ${page.to === current ? 'font-semibold' : ''}`}
+            className={`h-11! ${tone.item} ${page.to === current ? 'font-semibold' : ''}`}
             onSelect={() => navigate({ to: page.to, viewTransition: true })}
           >
             <HugeiconsIcon icon={page.icon} />

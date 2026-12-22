@@ -102,8 +102,12 @@ function stemAt(samples: Sample[], key: 'y' | 'length', value: number): Sample {
  * depth only at its outer crests, clear of the card's edge, so the swap is never seen.
  */
 function drawJourney({ width, height, calendar, story, chapters, words, photos, dress, place, arch, closing, garlands }: Layout) {
-  const left = 11
-  const right = width - left
+  // Just outside the cards, which run almost to the edges of a phone and stand in a column on a
+  // wider window.
+  const left = Math.max(11, words.left - 18)
+  const right = Math.min(width - 11, words.right + 18)
+  // From 48rem up the chapters stand to either side of the vine, which runs down the middle.
+  const split = chapters.length > 1 && Math.abs(chapters[1].left - chapters[0].left) > 40
   const [wordsTie, archTie, end] = garlands
   const start = { x: width * 0.55, y: 22 }
   const crests: Crest[] = [{ ...start, lean: -82, push: 0.12 }]
@@ -134,17 +138,18 @@ function drawJourney({ width, height, calendar, story, chapters, words, photos, 
   wind(left, calendar.left + 11, calendar.bottom + 14, ['over', 'under'])
 
   // Sway past the heading, then come inward to pass through each chapter's leaf bud.
-  const vine = (chapters[0]?.left ?? story.left + 72) - 33
+  const vine = split ? (story.left + story.right) / 2 - 2 : (chapters[0]?.left ?? story.left + 72) - 33
   const firstBud = (chapters[0]?.top ?? story.bottom) + 8
   const storyDrop = firstBud - calendar.bottom - 14
   add(left + 13, calendar.bottom + 14 + storyDrop * 0.34)
-  add(left, calendar.bottom + 14 + storyDrop * 0.68)
+  // (On a wide window it stays at the edge until it is past the heading, then sweeps in below it.)
+  add(left, split ? firstBud - 96 : calendar.bottom + 14 + storyDrop * 0.68, split ? { push: 0.95 } : undefined)
   sprout(calendar.bottom + 14 + storyDrop * 0.2, false, { size: 0.57 })
   sprout(calendar.bottom + 14 + storyDrop * 0.5, true, { size: 0.5 })
   chapters.forEach((chapter, i) => {
     const flip = i % 2 > 0
     const y = chapter.top + 8
-    add(vine + 5, y)
+    add(vine + 5, y, split && i === 0 ? { pull: 0.3 } : undefined)
     sprout(y, flip, { bud: true })
     const next = chapters[i + 1]
     if (!next) return

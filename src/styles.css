@@ -10,6 +10,10 @@
 /* One full column, but little height. A portrait phone opening its keyboard
    should keep the same layout. */
 @custom-variant short (@media (min-width: 30rem) and (max-height: 30rem));
+/* Room for the names on one line: a landscape tablet, a laptop, a desktop window. */
+@custom-variant wide (@media (min-width: 48rem) and (min-height: 30.01rem) and (min-aspect-ratio: 1/1));
+/* The smallest phones: narrow, and with little height to share out. */
+@custom-variant tiny (@media (max-width: 29.99rem) and (max-height: 38rem));
 
 @theme {
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -48,9 +52,10 @@
   --text-eyebrow--letter-spacing: 0.28em;
   --text-lead: 1.0625rem;
   --text-lead--line-height: 1.6;
-  --text-title: 2.375rem;
+  --text-title: min(2.375rem, 13vw);
   --text-title--line-height: 1.02;
-  --text-display: 3.5rem;
+  /* The caps in vw only bite when a guest has made the text much larger: words stay on the screen. */
+  --text-display: min(3.5rem, 17.5vw);
   --text-display--line-height: 0.95;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -75,6 +80,7 @@
        scroll container, so sticky elements keep working. */
     overflow-x: clip;
     scroll-padding-block: 1.5rem;
+    overflow-wrap: break-word;
   }
   html[data-top='blue'],
   html[data-top='blue'] body {
@@ -106,6 +112,123 @@
   [role='radio'] {
     -webkit-tap-highlight-color: transparent;
   }
+}
+
+/* Display type grows with the window. (Not on a landscape phone, which has no height to spare.) */
+@media (min-width: 48rem) and (min-height: 30.01rem) {
+  :root {
+    --text-display: 4rem;
+    --text-title: 3rem;
+  }
+}
+@media (min-width: 64rem) and (min-height: 30.01rem) {
+  :root {
+    --text-display: 4.75rem;
+    --text-title: 3.5rem;
+  }
+}
+
+/* ── Widths ─────────────────────────────────────────────────────────────────────────────────
+   Backdrops and garlands run to the window's edges; what is read sits in one of these two. They
+   share their edges from 48rem up, where sections turn into two columns, and stop growing at
+   66rem, so lines stay short enough to read. */
+
+/* A page's content: one column on a phone (give it the phone's own `px-*`, and `md:px-0`). */
+@utility wrap {
+  margin-inline: auto;
+  width: min(100%, 30rem);
+  @media (min-width: 48rem) {
+    width: min(100% - 4rem, 44rem);
+  }
+  @media (min-width: 64rem) {
+    width: min(100% - 8rem, 66rem);
+  }
+}
+/* A panel standing on the page, 1rem in from a phone's edges. */
+@utility panel {
+  margin-inline: auto;
+  width: min(100% - 2rem, 28rem);
+  @media (min-width: 48rem) {
+    width: min(100% - 4rem, 44rem);
+  }
+  @media (min-width: 64rem) {
+    width: min(100% - 8rem, 66rem);
+  }
+}
+
+/* ── Touch and focus ────────────────────────────────────────────────────────────────────────
+   Unlayered on purpose: these outrank the glass kit's own utilities, whose files are never
+   edited. Everything a finger aims at is at least 2.75rem (44px) tall. */
+
+/* On a GlassTabs: its tabs are 44px, in the track the kit's large size has. */
+/* With very large text its tabs wrap to a second row. */
+.tap-tabs {
+  flex-wrap: wrap;
+  max-width: 100%;
+  border-radius: 1.5rem;
+  padding: 0.125rem;
+}
+.tap-tabs > button {
+  min-width: 2.75rem;
+  height: 2.75rem;
+}
+/* The smallest phones: four tabs still fit one row. */
+@media (max-width: 22rem) {
+  .tap-tabs > button {
+    padding-inline: 0.75rem;
+  }
+}
+/* Around the kit's Switch and Checkbox: the whole row takes the tap, label and all, and the
+   control itself is reached 44px tall. */
+.tap-row > div {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.tap-row label {
+  flex: 1;
+  justify-content: center;
+  min-height: 2.75rem !important;
+}
+.tap-row button::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 2.75rem);
+  height: 2.75rem;
+  translate: -50% -50%;
+}
+/* The lists that swell out of a glass control (the menu's pages, the meals). */
+[role='menuitem'],
+[role='option'],
+[data-slot='toast-region'] button:not([aria-label='Close']) {
+  min-height: 2.75rem;
+}
+/* The toast's small corner cross keeps its size and is reached 44px wide. */
+[data-slot='toast-region'] button[aria-label='Close']::after {
+  content: '';
+  position: absolute;
+  inset: -0.6875rem;
+}
+
+/* One focus ring everywhere, the kit's controls included (their own light blue is too faint on
+   ivory and lost on French Blue). A French Blue panel sets `--focus` to ivory. */
+:where(a, button, textarea, [role='slider'], [tabindex='0']):focus-visible {
+  --tw-ring-color: transparent;
+  --tw-ring-offset-color: transparent;
+  outline: 2px solid var(--focus, var(--color-french));
+  outline-offset: 3px;
+}
+[data-glass-host]:has(> input:focus-visible),
+[data-glass-host]:has(> :not([data-glass-host]) input:focus-visible) {
+  outline: 2px solid var(--focus, var(--color-french));
+  outline-offset: 2px;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-ink-soft) !important;
+  opacity: 1;
 }
 
 /* Content clears the notch / status bar (the page runs under it: black-translucent). */
@@ -398,7 +521,7 @@ html:not([data-sweep])::view-transition-new(root) {
 
 .photo-strip-frames {
   gap: var(--photo-gap);
-  padding-inline: calc((100cqw - var(--photo-width)) / 2);
+  padding-inline: calc(var(--photo-lead) - var(--photo-width) / 2);
 }
 
 .photo-strip-slide {

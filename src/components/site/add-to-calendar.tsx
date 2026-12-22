@@ -14,13 +14,13 @@ export function AddToCalendar({ className = '' }: { className?: string }) {
   // The Google link carries the site's address, known only in the browser.
   const mounted = useMounted()
   return (
-    <GlassButtonGroup aria-label="Add to calendar" size="lg" className={`bg-french text-ivory ${className}`}>
-      <GlassButtonGroupItem onClick={() => downloadIcs(siteUrl())}>
+    <GlassButtonGroup aria-label="Add to calendar" size="lg" className={`bg-french p-0! text-ivory ${className}`}>
+      <GlassButtonGroupItem className="h-12! pl-5.5!" onClick={() => downloadIcs(siteUrl())}>
         <HugeiconsIcon icon={Calendar03Icon} />
         Add to Calendar
       </GlassButtonGroupItem>
       <GlassButtonGroupSeparator />
-      <GlassButtonGroupItem aria-label="Add to Google Calendar" asChild>
+      <GlassButtonGroupItem aria-label="Add to Google Calendar" className="h-12! pr-5.5!" asChild>
         <a href={mounted ? googleCalendarUrl(siteUrl()) : 'https://calendar.google.com'} target="_blank" rel="noopener noreferrer">
           <HugeiconsIcon icon={GoogleIcon} />
         </a>

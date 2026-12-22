@@ -102,6 +102,24 @@ const GROUND = {
   pool: { x: -14, y: 2, rx: 170, ry: 26 },
 } as const
 
+/**
+ * The same ground carried on, for a window wider than a phone: past the ends of the strings above,
+ * at full strength, until it fades at `FAR.end` (beyond the edges of most screens). It takes up
+ * where the drawn part leaves off; its places repeat with small shifts, so no two stretches match.
+ */
+const FAR = { from: 200, end: 480 }
+const far = (() => {
+  const wave = (x: number) => +(2 + 0.95 * Math.sin(x / 9.2)).toFixed(2)
+  const steps = (gap: number, start: number) => Array.from({ length: Math.floor((FAR.end - start) / gap) }, (_, i) => ({ i, x: start + i * gap + ((i * 7) % 5) - 2 }))
+  const fade = (x: number) => +Math.min(1, (FAR.end - x) / 90).toFixed(2)
+  return {
+    wire: `M90 ${wave(90)}` + Array.from({ length: (FAR.end - 90) / 10 }, (_, i) => `L${100 + i * 10} ${wave(100 + i * 10)}`).join(''),
+    leaves: steps(17, FAR.from).map(({ i, x }) => ({ x, y: wave(x), turn: i % 2 ? -32 - (i % 3) * 4 : -148 + (i % 3) * 5, size: 0.46 + ((i * 5) % 4) * 0.05, deep: i % 3 !== 1, light: 0.9 * fade(x) })),
+    bunches: steps(94, 246).map(({ i, x }) => ({ x, y: 1.6, size: i % 2 ? -0.56 : 0.74, light: fade(x) })),
+    bulbs: steps(34, FAR.from + 8).map(({ x }) => ({ x, y: wave(x), size: +(0.95 * fade(x)).toFixed(2) })),
+  }
+})()
+
 /** A share of the box, short enough to print the same on the server and in the browser. */
 const share = (part: number, whole: number) => `${+((part / whole) * 100).toFixed(3)}%`
 
@@ -167,6 +185,23 @@ function Bloom() {
   )
 }
 
+/** A little bunch of the garland's wildflowers, growing up from the string (a negative size mirrors it). */
+function Bunch({ x, y, size, light }: { x: number; y: number; size: number; light?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${size} ${Math.abs(size)})`} opacity={light}>
+      <path d="M0 0C-6-5-14-8-17-17M0 0C7-2 13-5 18-13" stroke={GREENS_ON_BLUE.light} strokeWidth="1.3" />
+      <path d={LEAF} fill={GREENS_ON_BLUE.deep} transform="translate(-6 -5) rotate(-142) scale(.46)" />
+      <path d={LEAF} fill={GREENS_ON_BLUE.light} transform="translate(4 -2) rotate(24) scale(.5)" />
+      <g transform="translate(-17 -17) rotate(10)">
+        <Bloom />
+      </g>
+      <g transform="translate(18 -13) rotate(32) scale(.67)" opacity="0.92">
+        <Bloom />
+      </g>
+    </g>
+  )
+}
+
 /**
  * One bulb, at a place in the drawing: a small box of its own with the garland's halo and glass.
  * Each keeps its own time, as on the garland (fixed per bulb, so the server and the browser
@@ -216,26 +251,44 @@ function Ground({ first }: { first: number }) {
           <path key={d} d={d} stroke={`url(#${id}-trail-${k})`} strokeWidth="0.7" />
         ))}
         {GROUND.leaves.map(([x, y, turn, size, deep, light]) => (
-          <path key={x} d={LEAF} fill={deep ? GREENS_ON_BLUE.deep : GREENS_ON_BLUE.light} opacity={light} transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`} />
+          <path key={x} d={LEAF} fill={deep ? GREENS_ON_BLUE.deep : GREENS_ON_BLUE.light} opacity={light} className="sm:opacity-90" transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`} />
         ))}
         {/* The garland's little bunches of wildflowers, growing up from the string. */}
         {GROUND.bunches.map(([x, y, size]) => (
-          <g key={x} transform={`translate(${x} ${y}) scale(${size} ${Math.abs(size)})`}>
-            <path d="M0 0C-6-5-14-8-17-17M0 0C7-2 13-5 18-13" stroke={GREENS_ON_BLUE.light} strokeWidth="1.3" />
-            <path d={LEAF} fill={GREENS_ON_BLUE.deep} transform="translate(-6 -5) rotate(-142) scale(.46)" />
-            <path d={LEAF} fill={GREENS_ON_BLUE.light} transform="translate(4 -2) rotate(24) scale(.5)" />
-            <g transform="translate(-17 -17) rotate(10)">
-              <Bloom />
-            </g>
-            <g transform="translate(18 -13) rotate(32) scale(.67)" opacity="0.92">
-              <Bloom />
-            </g>
-          </g>
+          <Bunch key={x} x={x} y={y} size={size} />
         ))}
       </svg>
       {GROUND.bulbs.map(([x, y, size], k) => (
         <Bulb key={x} x={x} y={y} i={first + k} size={size} />
       ))}
+      {/* Wider than a phone: the ground goes on, mirrored to either side. */}
+      <span className="hidden sm:block">
+        <svg viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}`} className="absolute inset-0 block size-full overflow-visible" fill="none" strokeLinecap="round">
+          <defs>
+            <linearGradient id={`${id}-far`} gradientUnits="userSpaceOnUse" x1="90" y1="0" x2={FAR.end} y2="0">
+              <stop offset="0" stopColor={LIT} stopOpacity="0" />
+              <stop offset="0.35" stopColor={LIT} stopOpacity="0.5" />
+              <stop offset="0.76" stopColor={LIT} stopOpacity="0.5" />
+              <stop offset="1" stopColor={LIT} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {[1, -1].map((side) => (
+            <g key={side} transform={side < 0 ? 'translate(-28 0) scale(-1 1)' : undefined}>
+              <path d={far.wire} stroke={`url(#${id}-far)`} strokeWidth="0.7" />
+              {far.leaves.map((leaf) => (
+                <path key={leaf.x} d={LEAF} fill={leaf.deep ? GREENS_ON_BLUE.deep : GREENS_ON_BLUE.light} opacity={leaf.light} transform={`translate(${leaf.x} ${leaf.y}) rotate(${leaf.turn}) scale(${leaf.size})`} />
+              ))}
+              {far.bunches.map((bunch) => (
+                <Bunch key={bunch.x} {...bunch} />
+              ))}
+            </g>
+          ))}
+        </svg>
+        {far.bulbs.flatMap(({ x, y, size }, k) => [
+          <Bulb key={x} x={x} y={y} i={first + 10 + k} size={size} />,
+          <Bulb key={-x} x={-28 - x} y={y} i={first + 21 + k} size={size} />,
+        ])}
+      </span>
     </span>
   )
 }

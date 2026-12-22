@@ -1,4 +1,4 @@
-import { ArrowUp02Icon } from '@hugeicons/core-free-icons'
+import { ArrowDown02Icon, ArrowLeft02Icon, ArrowRight02Icon, ArrowUp02Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 
@@ -24,9 +24,10 @@ const PEG_Y = (TOP + CONTROL_Y) / 2
 const TILT = '-2deg'
 /** One press of an arrow key moves the photo this far across its window (0 to 1). */
 const NUDGE = 0.08
+const ARROWS = { left: ArrowLeft02Icon, right: ArrowRight02Icon, up: ArrowUp02Icon, down: ArrowDown02Icon }
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n))
-const quiet = 'cursor-pointer rounded-md px-1 py-2.5 text-sm font-medium text-french-deep underline underline-offset-4 disabled:opacity-50'
+const quiet = 'cursor-pointer rounded-md min-h-11 px-1 text-sm font-medium text-french-deep underline underline-offset-4 disabled:opacity-50'
 
 /** The tabs that swap which photo the couple asks for (`wedding.rsvp.photoPrompts`). Nothing once the choice no longer matters. */
 export function PhotoPromptTabs({ line, className = '' }: { line: PhotoLine; className?: string }) {
@@ -39,7 +40,7 @@ export function PhotoPromptTabs({ line, className = '' }: { line: PhotoLine; cla
       onValueChange={line.setPromptId}
       options={line.prompts.map((p) => ({ value: p.id, label: p.tab }))}
       highlightClassName="bg-white"
-      className={className}
+      className={`tap-tabs ${className}`}
     />
   )
 }
@@ -120,6 +121,12 @@ export function PhotoStage({ line }: { line: PhotoLine }) {
     line.setFrame((f) => ({ x: clamp(f.x + (slides === 'x' ? step[0] : 0)), y: clamp(f.y + (slides === 'y' ? step[1] : 0)) }))
   }
 
+  /** One step along the way the photo slides, for the buttons under the print (no drag needed). */
+  const nudge = (by: number) => {
+    setFramed(true)
+    line.setFrame((f) => ({ x: clamp(f.x + (slides === 'x' ? by : 0)), y: clamp(f.y + (slides === 'y' ? by : 0)) }))
+  }
+
   const captionId = `${id}caption`
   const caption =
     view === 'hung' ? (
@@ -146,7 +153,7 @@ export function PhotoStage({ line }: { line: PhotoLine }) {
             e.currentTarget.blur()
           }}
           placeholder={line.prompt?.caption ?? 'Write a caption'}
-          className="w-full min-w-0 resize-none overflow-hidden rounded-none border-b border-dashed border-gold/60 bg-transparent italic text-ink outline-none placeholder:text-ink-soft/65 focus:border-french"
+          className="w-full min-w-0 resize-none overflow-hidden rounded-none border-b border-dashed border-gold/60 bg-transparent italic text-ink outline-none placeholder:text-ink-soft focus:border-french"
         />
       </span>
     )
@@ -260,6 +267,16 @@ export function PhotoStage({ line }: { line: PhotoLine }) {
 
         {(view === 'picked' || view === 'hanging') && (
           <div className="flex flex-wrap items-center justify-center gap-x-5">
+            {/* The same framing as the drag, a tap at a time. */}
+            {slides && view === 'picked' && (
+              <div role="group" aria-label="Frame your photo" className="flex w-full justify-center gap-2">
+                {([[2 * NUDGE, slides === 'x' ? 'left' : 'up'], [-2 * NUDGE, slides === 'x' ? 'right' : 'down']] as const).map(([by, way]) => (
+                  <button key={way} type="button" aria-label={`Move the photo ${way}`} onClick={() => nudge(by)} className="grid size-11 cursor-pointer place-items-center rounded-full text-french-deep">
+                    <HugeiconsIcon icon={ARROWS[way]} className="size-5" />
+                  </button>
+                ))}
+              </div>
+            )}
             <button type="button" className={quiet} disabled={view === 'hanging'} onClick={pick}>
               Choose another
             </button>
@@ -304,7 +321,7 @@ export function PhotoStage({ line }: { line: PhotoLine }) {
       </div>
 
       {(view === 'picked' || view === 'hanging') && (
-        <div className="relative mt-2 border-t border-ink/10 pt-4">
+        <div className="tap-row relative mt-2 border-t border-ink/10 pt-3">
           <Switch
             label="Show it on our home page too"
             description="Danica & Miguel choose which ones go up."

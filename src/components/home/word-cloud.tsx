@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { GlassButton, GlassTabs } from '@/components/liquid-glass'
 import { GlassInput, GlassInputError } from '@/components/liquid-glass/glass-input'
 import { followGlass } from '@/components/liquid-glass/glass-layer'
-import { FairyLights } from '@/components/site/fairy-lights'
+import { Garland } from '@/components/site/fairy-lights'
 import { Letters } from '@/components/site/letters'
 import { Sparks as SparkSpray } from '@/components/site/sparks'
 import { useMounted } from '@/components/site/use-mounted'
@@ -14,6 +14,9 @@ import { MAX_CHARS, WordsError, myWords, normalizeWord, rememberMyWord, wordProb
 
 import { Heading } from './heading'
 
+/** Every word is a button, so each keeps this much room for a finger (px), whatever its size. */
+const TAP = 44
+
 /** How many words the cloud shows at most: enough to feel full, few enough to read. */
 const MOST = 22
 
@@ -22,7 +25,7 @@ const MOST = 22
  * rows of two instead, each tab half the block's width, and the block takes the corner the glass
  * kit gives its stacked tabs (a tab's half-height plus the padding).
  */
-const TAB_ROWS = '!grid min-w-[15rem] grid-cols-2 rounded-[20px]'
+const TAB_ROWS = '!grid w-[15rem] grid-cols-2 rounded-[24px]'
 
 /** A small, stable number from a word, so its colour and slant are the same on every visit. */
 function hash(text: string) {
@@ -97,10 +100,15 @@ function scatter(words: WordCount[], prompt: WordPrompt, mine: string | undefine
   // The most-given, and always your own word, however few gave it.
   const top = sorted.filter((w, i) => i < MOST - (mine && sorted.findIndex((m) => m.text === mine) >= MOST ? 1 : 0) || w.text === mine)
   const most = top[0]?.count ?? 1
-  const [small, big] = prompt.choices ? [26, 52] : [15, 42]
+  // Sizes follow the guest's text size, and the room: a little larger on a wide window.
+  const zoom = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16
+  const unit = zoom * Math.min(1.6, Math.max(1, Math.sqrt((width * height) / 100_000)))
+  const [small, big] = (prompt.choices ? [26, 52] : [15, 40]).map((px) => px * unit)
+  const reach = (TAP / 2) * zoom
   const rx = width / 2 - 2
   const ry = height / 2 - 2
-  const inOval = (x: number, y: number) => (x / rx) ** 2 + (y / ry) ** 2 <= 1
+  // Fuller than an oval at its corners, so the taps have room.
+  const inOval = (x: number, y: number) => Math.abs(x / rx) ** 3 + Math.abs(y / ry) ** 3 <= 1
   const placed: { x: number; y: number; hw: number; hh: number }[] = []
   const spots: Spot[] = []
 
@@ -108,7 +116,7 @@ function scatter(words: WordCount[], prompt: WordPrompt, mine: string | undefine
     const label = display(w.text, prompt)
     // Your own word is a pill: padding each side and a little taller.
     const pill = w.text === mine ? px * 0.45 : 0
-    return { hw: widthOf(label, px, italic) / 2 + pill + Math.max(2, px * 0.08), hh: px * 0.43 + pill * 0.4 + 1 }
+    return { hw: Math.max(reach, widthOf(label, px, italic) / 2 + pill + Math.max(2, px * 0.08)), hh: Math.max(reach, px * 0.5 + pill * 0.4 + 1) }
   }
   const fits = (x: number, y: number, hw: number, hh: number) =>
     inOval(x - hw, y - hh) && inOval(x + hw, y - hh) && inOval(x - hw, y + hh) && inOval(x + hw, y + hh) && !placed.some((p) => Math.abs(p.x - x) < p.hw + hw && Math.abs(p.y - y) < p.hh + hh)
@@ -138,7 +146,7 @@ function scatter(words: WordCount[], prompt: WordPrompt, mine: string | undefine
     for (const shrink of [1, 0.85, 0.72]) {
       const px = Math.max(small * 0.85, sizeOf(w) * shrink)
       const { hw, hh } = box(w, px, italic)
-      for (let t = 0; t < 90; t += 0.08) {
+      for (let t = 0; t < Math.max(90, ry); t += 0.08) {
         const x = Math.cos(t + start) * t * 1.1 * stretch
         const y = Math.sin(t + start) * t * 1.1
         if (fits(x, y, hw, hh)) return put(w, rank, px, italic, x, y, hw, hh)
@@ -211,22 +219,25 @@ function Cloud({ prompt, words, mine, fresh, onPick }: { prompt: WordPrompt; wor
               type="button"
               onClick={() => onPick(w.text)}
               aria-label={`${display(w.text, prompt)}, ${w.count} ${w.count === 1 ? 'guest' : 'guests'}${isMine ? ', your answer' : '. Tap to agree'}`}
-              className={`pop relative isolate block rounded-full font-serif leading-none whitespace-nowrap transition-[transform,background-color,color] duration-500 active:scale-90 ${italic ? 'italic' : ''} ${
-                isMine ? 'bg-french px-[0.4em] py-[0.12em] text-ivory shadow-[0_8px_20px_-8px_rgb(0_114_187/0.7)]' : colour
+              className={`pop relative isolate grid min-h-11 min-w-11 cursor-pointer place-items-center rounded-full font-serif leading-none whitespace-nowrap transition-[transform,color] duration-500 active:scale-90 ${italic ? 'italic' : ''} ${
+                isMine ? 'text-ivory' : colour
               }`}
               style={{ '--i': i, fontSize: `${px.toFixed(1)}px` } as CSSProperties}
             >
               {lit && !isMine && (
-                <span aria-hidden className="absolute -inset-x-[0.4em] -inset-y-[0.35em] -z-10 rounded-full bg-[radial-gradient(closest-side,rgb(255_207_127/0.45),rgb(255_207_127/0))]" />
+                <span aria-hidden className="absolute -inset-x-[0.4em] top-1/2 -z-10 h-[1.7em] -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(255_207_127/0.45),rgb(255_207_127/0))]" />
               )}
-              <span key={isFresh ? fresh!.n : 0} className={`inline-block ${isFresh ? 'cheer' : ''}`}>
+              <span
+                key={isFresh ? fresh!.n : 0}
+                className={`relative inline-block ${isFresh ? 'cheer' : ''} ${isMine ? 'rounded-full bg-french px-[0.4em] py-[0.12em] shadow-[0_8px_20px_-8px_rgb(0_114_187/0.7)]' : ''}`}
+              >
                 {display(w.text, prompt)}
-              </span>
-              {isMine && (
+                {isMine && (
                 <span aria-hidden className="cheer absolute -top-2.5 -right-2.5 grid size-5 place-items-center rounded-full bg-ivory text-[11px] text-gold not-italic shadow-[0_2px_6px_rgb(22_50_79/0.25)]">
-                  ♥
-                </span>
-              )}
+                    ♥
+                  </span>
+                )}
+              </span>
               {isFresh && <Sparks key={`sparks-${fresh!.n}`} />}
             </button>
           </li>
@@ -326,14 +337,14 @@ export function WordCloud() {
       aria-labelledby="in-a-word"
       // Without the preview's note under the form, its room stays: the field's message shows
       // there, inside the card (it would be clipped by the card's edge otherwise).
-      className={`relative isolate mx-4 mt-20 overflow-clip rounded-[2rem] bg-linen px-5 pt-20 ${backend.kind === 'demo' ? 'pb-7' : 'pb-[4.5rem]'}`}
+      className={`panel relative isolate mt-20 overflow-clip rounded-[2rem] bg-linen px-5 pt-20 md:mt-28 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:grid-rows-[auto_auto_auto_auto_auto_1fr] md:gap-x-8 md:px-10 md:pt-24 lg:gap-x-16 lg:px-16 lg:pt-28 ${backend.kind === 'demo' ? 'pb-7 md:pb-10' : 'pb-[4.5rem]'}`}
     >
-      <FairyLights vine="left" className="top-0 -left-4 h-20 w-[calc(100%+2rem)]" sag={0.5} count={11} />
-      <Heading id="in-a-word" eyebrow="Over to you">
+      <Garland more={['hidden md:block']} vine="left" className="top-0 -left-4 h-20 w-[calc(100%+2rem)]" sag={0.5} count={11} />
+      <Heading id="in-a-word" eyebrow="Over to you" className="md:text-left">
         Say it in a <em className="text-ink">word</em>
       </Heading>
 
-      <div className="mt-6 flex justify-center">
+      <div className="mt-6 flex justify-center md:justify-start">
         <GlassTabs
           aria-label="Question"
           size="md"
@@ -345,15 +356,15 @@ export function WordCloud() {
           }}
           options={prompts.map((p) => ({ value: p.id, label: p.tab }))}
           highlightClassName="bg-white"
-          className={`!bg-ivory/90 ${prompts.length > 3 ? TAB_ROWS : ''}`}
+          className={`tap-tabs !bg-ivory/90 ${prompts.length > 3 ? TAB_ROWS : ''}`}
         />
       </div>
 
-      <p key={prompt.id} className="mt-5 min-h-[1.15em] text-center font-serif text-[1.6rem] leading-[1.15] text-ink italic">
+      <p key={prompt.id} className="mt-5 min-h-[1.15em] text-center font-serif text-[1.6rem] md:text-left lg:text-[2rem] leading-[1.15] text-ink italic">
         <Letters text={prompt.ask} step={22} />
       </p>
 
-      <p className="mt-2 truncate text-center text-[13px] text-ink-soft" aria-live="polite">
+      <p className="mt-2 truncate text-center text-[0.8125rem] text-ink-soft md:text-left" aria-live="polite">
         {error && prompt.choices ? (
           error
         ) : said ? (
@@ -367,7 +378,7 @@ export function WordCloud() {
         )}
       </p>
 
-      <div key={`cloud-${prompt.id}`} className="relative mt-3 h-[15rem]">
+      <div key={`cloud-${prompt.id}`} className="relative mt-3 h-[19rem] md:col-start-2 md:row-span-6 md:row-start-1 md:mt-0 md:h-auto md:min-h-[22rem]">
         {loaded && !words.length && <p className="enter absolute inset-0 flex items-center justify-center font-serif text-2xl text-ink-soft italic">Be the first to light it up</p>}
         <Cloud prompt={prompt} words={words} mine={myAnswer} fresh={fresh?.prompt === prompt.id ? fresh : undefined} onPick={(t) => t !== myAnswer && void add(t)} />
       </div>
@@ -383,7 +394,7 @@ export function WordCloud() {
                 material="tinted"
                 aria-pressed={on}
                 onClick={() => !on && void add(c)}
-                className={`min-w-0 flex-auto !px-3 text-[15px] ${on ? 'bg-french text-ivory' : 'bg-white text-french'}`}
+                className={`h-11! min-w-0 flex-auto !px-3 text-[15px] ${on ? 'bg-french text-ivory' : 'bg-white text-french'}`}
               >
                 {c}
               </GlassButton>
@@ -448,7 +459,7 @@ export function WordCloud() {
 
       {/* The message floats over this note, which steps aside while it shows. */}
       {backend.kind === 'demo' && (
-        <p className={`mt-8 text-center text-xs leading-relaxed text-ink-soft/90 transition-opacity duration-200 ${message ? 'opacity-0' : ''}`}>
+        <p className={`mt-8 text-center text-xs leading-relaxed text-ink-soft md:text-left transition-opacity duration-200 ${message ? 'opacity-0' : ''}`}>
           Preview: these answers are samples, and yours stays on this phone until the guest list goes live.
         </p>
       )}

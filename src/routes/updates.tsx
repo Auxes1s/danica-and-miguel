@@ -7,10 +7,12 @@ import { GlassBadge } from '@/components/liquid-glass'
 import { PageHeader } from '@/components/site/page-header'
 import { useMounted } from '@/components/site/use-mounted'
 import { sortedUpdates } from '@/content/updates'
+import { pageTitle } from '@/content/wedding'
 import { formatAgo, formatShortDate } from '@/lib/format'
 import { markUpdatesSeen, unseenUpdateIds } from '@/lib/seen'
 
 export const Route = createFileRoute('/updates')({
+  head: () => ({ meta: [{ title: pageTitle('Updates') }] }),
   component: Updates,
 })
 
@@ -28,13 +30,13 @@ function Updates() {
   }, [])
 
   return (
-    <main className="pb-4">
+    <main className="pb-4 md:pb-16">
       <PageHeader eyebrow="Updates" title="News from us" lead="Everything that changes, as the day gets closer. Newest first." />
       <InstallHint />
-      <ol className="mt-8 flex flex-col gap-4 px-5">
+      <ol className="wrap mt-8 flex flex-col gap-4 px-5 md:mt-12 md:grid md:grid-cols-2 md:items-start md:gap-6 md:px-0">
         {sortedUpdates().map((update, i) => (
           <li key={update.id} className="enter relative" style={{ '--i': i + 3 } as React.CSSProperties}>
-            <article className="rounded-3xl bg-linen p-5">
+            <article className="rounded-3xl bg-linen p-5 lg:p-8">
               <p className="text-eyebrow font-medium text-olive uppercase">
                 {update.pinned ? 'Pinned · ' : ''}
                 {update.tag} · <time dateTime={update.publishedAt}>{mounted ? formatAgo(update.publishedAt) : formatShortDate(update.publishedAt)}</time>
@@ -73,24 +75,26 @@ function InstallHint() {
   }, [])
   if (!show) return null
   return (
-    <div className="enter mx-5 mt-6 flex items-start gap-3 rounded-3xl border border-french/15 p-4 [--i:3]">
-      <HugeiconsIcon icon={Share08Icon} className="mt-0.5 size-5 shrink-0 text-french" />
-      <p className="text-sm text-ink-soft">
-        <span className="font-medium text-ink">Keep it on your Home Screen.</span> Tap Share, then “Add to Home Screen”: news and the RSVP open like an app.
-      </p>
-      <button
-        type="button"
-        aria-label="Dismiss"
-        className="-m-2 shrink-0 p-2 text-ink-soft"
-        onClick={() => {
-          setShow(false)
-          try {
-            localStorage.setItem(HINT, '1')
-          } catch {}
-        }}
-      >
-        <HugeiconsIcon icon={Cancel01Icon} className="size-4" />
-      </button>
+    <div className="wrap px-5 md:px-0">
+      <div className="enter mt-6 flex items-start gap-3 rounded-3xl border border-french/15 p-4 [--i:3]">
+        <HugeiconsIcon icon={Share08Icon} className="mt-0.5 size-5 shrink-0 text-french" />
+        <p className="text-sm text-ink-soft">
+          <span className="font-medium text-ink">Keep it on your Home Screen.</span> Tap Share, then “Add to Home Screen”: news and the RSVP open like an app.
+        </p>
+        <button
+          type="button"
+          aria-label="Dismiss"
+          className="-m-3 grid size-11 shrink-0 place-items-center text-ink-soft"
+          onClick={() => {
+            setShow(false)
+            try {
+              localStorage.setItem(HINT, '1')
+            } catch {}
+          }}
+        >
+          <HugeiconsIcon icon={Cancel01Icon} className="size-4" />
+        </button>
+      </div>
     </div>
   )
 }

@@ -68,7 +68,7 @@ export function FindInvitation({ onFind, initialError, opening }: { onFind: (cod
 
   if (mounted && rsvpClosed()) {
     return (
-      <div className="enter mt-8 rounded-3xl bg-linen/85 p-5">
+      <div className="enter mt-8 rounded-3xl bg-linen/85 p-5 md:mt-3 lg:p-8">
         <p className="font-serif text-2xl text-ink">Replies have closed</p>
         <p className="mt-2 text-ink-soft">The deadline was {formatLongDate(wedding.rsvp.deadline)}. If something has changed, get in touch: {wedding.rsvp.help}</p>
       </div>
@@ -76,9 +76,9 @@ export function FindInvitation({ onFind, initialError, opening }: { onFind: (cod
   }
 
   return (
-    <>
+    <div>
       <form
-        className="rsvp-step mt-10 flex flex-col gap-4 short:mt-4"
+        className="rsvp-step mt-10 flex flex-col gap-4 md:mt-3"
         onSubmit={(event) => {
           event.preventDefault()
           void find(code)
@@ -151,7 +151,7 @@ export function FindInvitation({ onFind, initialError, opening }: { onFind: (cod
                   setCode(p.code)
                   void find(p.code)
                 }}
-                className="rounded-full bg-linen px-3 py-2 font-mono text-sm tracking-wider text-ink transition-transform active:scale-95"
+                className="min-h-11 cursor-pointer rounded-full bg-linen px-3.5 font-mono text-sm tracking-wider text-ink transition-transform active:scale-95"
               >
                 {p.code}
               </button>
@@ -159,6 +159,6 @@ export function FindInvitation({ onFind, initialError, opening }: { onFind: (cod
           </div>
         </aside>
       )}
-    </>
+    </div>
   )
 }

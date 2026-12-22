@@ -4,11 +4,18 @@ import type { ReactNode } from 'react'
 import { NotFound } from '@/components/site/not-found'
 import { UpdatesNotifier } from '@/components/site/updates-notifier'
 import { wedding } from '@/content/wedding'
+import { formatLongDate } from '@/lib/format'
+
+import geist from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url'
+import serifItalic from '@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2?url'
+import serif from '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url'
 
 import appCss from '../styles.css?url'
 
 /** Where the site is served from: "/" locally, "/<repository>/" on GitHub Pages (BASE_PATH at build). */
 const BASE = import.meta.env.BASE_URL
+/** The picture a chat shows with a shared link. Apps want its whole address, which the deploy knows (VITE_SITE_URL). */
+const PREVIEW = `${import.meta.env.VITE_SITE_URL ?? BASE}link-preview.jpg`
 const TITLE = `${wedding.couple.first} & ${wedding.couple.second}`
 
 /**
@@ -54,9 +61,18 @@ export const Route = createRootRoute({
       { property: 'og:title', content: TITLE },
       { property: 'og:description', content: 'RSVP, details and updates.' },
       { property: 'og:type', content: 'website' },
+      { property: 'og:image', content: PREVIEW },
+      { property: 'og:image:type', content: 'image/jpeg' },
+      { property: 'og:image:width', content: '1200' },
+      { property: 'og:image:height', content: '630' },
+      { property: 'og:image:alt', content: `${TITLE}, ${formatLongDate(wedding.startsAt)}: the couple drawn in fairy lights` },
+      { name: 'twitter:card', content: 'summary_large_image' },
     ],
     links: [
       { rel: 'stylesheet', href: appCss },
+      // The three fonts every page opens with, asked for at once: otherwise the browser finds them
+      // only after it has read the stylesheet, and the names change shape as they arrive.
+      ...[serif, serifItalic, geist].map((href) => ({ rel: 'preload', as: 'font', type: 'font/woff2', href, crossOrigin: 'anonymous' as const })),
       { rel: 'icon', type: 'image/svg+xml', href: `${BASE}icon.svg` },
       { rel: 'apple-touch-icon', href: `${BASE}apple-touch-icon.png` },
       { rel: 'manifest', href: `${BASE}manifest.webmanifest` },
@@ -86,10 +102,8 @@ function RootDocument({ children }: { children: ReactNode }) {
 function RootLayout() {
   return (
     <>
-      {/* A phone's width, centred: the site is made for phones, and a desktop sees the same column. */}
-      <div className="mx-auto w-full max-w-[30rem]">
-        <Outlet />
-      </div>
+      {/* As wide as the window: each page sets its own content in `wrap` or `panel` (styles.css). */}
+      <Outlet />
       <UpdatesNotifier />
     </>
   )

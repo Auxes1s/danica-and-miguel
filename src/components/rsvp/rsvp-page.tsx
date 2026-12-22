@@ -111,20 +111,22 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
           }
           lead={`${party.label} · sent ${formatShortDate(reply.updatedAt)}`}
         />
-        <div className="rsvp-step mt-8 flex flex-col gap-6 px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
+        <div className="rsvp-step wrap mt-8 flex flex-col gap-6 px-5 md:mt-12 md:grid md:grid-cols-2 md:grid-rows-[repeat(5,auto)_1fr] md:gap-x-12 md:px-0 lg:gap-x-20 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
           <ReplySummary party={party} reply={reply} />
-          <PhotoSection key={party.code} code={party.code} />
-          {anyone && <AddToCalendar className="self-start" />}
+          <div className="md:col-start-2 md:row-span-6 md:row-start-1">
+            <PhotoSection key={party.code} code={party.code} />
+          </div>
+          {anyone && <AddToCalendar className="self-start md:col-start-1 md:justify-self-start" />}
           {!rsvpClosed() && (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 md:col-start-1">
               <GlassButton size="lg" tint={0.35} onClick={() => setView({ kind: 'form', lookup: view.lookup })}>
                 Change our reply
               </GlassButton>
               <p className="px-1 text-center text-sm text-ink-soft">Plans change: you can update it until {formatShortDate(wedding.rsvp.deadline)}.</p>
             </div>
           )}
-          {rsvpBackend().kind === 'demo' && <p className="text-center text-sm text-ink-soft">Preview mode: this reply and your photos are kept on this device only.</p>}
-          <button type="button" className="mx-auto py-2 text-sm text-ink-soft underline underline-offset-4" onClick={() => setView({ kind: 'find' })}>
+          {rsvpBackend().kind === 'demo' && <p className="text-center text-sm text-ink-soft md:col-start-1">Preview mode: this reply and your photos are kept on this device only.</p>}
+          <button type="button" className="mx-auto min-h-11 cursor-pointer text-sm text-ink-soft underline underline-offset-4 md:col-start-1" onClick={() => setView({ kind: 'find' })}>
             Not {party.label}? Use another code
           </button>
         </div>
@@ -135,10 +137,9 @@ export function RsvpPage({ linkCode }: { linkCode?: string }) {
   return (
     <main className="relative isolate min-h-dvh overflow-hidden">
       <RsvpScene />
-      <PageHeader lights={false} eyebrow="RSVP" title="Kindly reply" lead={`For everyone on your invitation, by ${formatLongDate(wedding.rsvp.deadline)}.`} />
-      <div className="px-5">
+      <PageHeader lights={false} eyebrow="RSVP" title="Kindly reply" lead={`For everyone on your invitation, by ${formatLongDate(wedding.rsvp.deadline)}.`}>
         <FindInvitation key={view.error ?? 'find'} onFind={open} initialError={view.error} opening={view.opening} />
-      </div>
+      </PageHeader>
     </main>
   )
 }

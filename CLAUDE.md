@@ -18,6 +18,8 @@ then the details, then updates. Guests open it on their phones, so design and ch
 - Screenshots: `node scripts/shot.mjs <url> <out.png> …` takes a phone-emulated Chrome
   screenshot in which the glass really draws. Options are in the file's header.
   `scripts/serve-static.mjs` serves a production build the way GitHub Pages does.
+- The link preview (`public/link-preview.jpg`, 1200×630, named in `__root.tsx`) is a picture of the
+  hero: after changing the hero or the date, run `node scripts/link-preview.mjs <url of the site>`.
 - Deploy: pushing `main` runs `.github/workflows/deploy.yml`, which publishes to GitHub Pages
   (https://auxes1s.github.io/danica-and-miguel/, a temporary domain). The base path and URL come
   from the Pages settings. Never hard-code the domain or `/danica-and-miguel/`. Commit and push
@@ -130,9 +132,22 @@ The home page sets the look (a garden at dusk); the inner pages wear the same on
 
 ## Rules
 
-- **Phone first.** Check every visual change with `scripts/shot.mjs` at 390×844. Desktop shows
-  the same page as a centred 30rem column. The page must never scroll sideways: decorations hang
-  past the edges on purpose, and `overflow-x: clip` contains them.
+- **Phone first, any window.** Design at 390×844, then check 320×568, 844×390 (a phone on its
+  side), 768×1024, 1024×768, 1440×900 and 1920×1080. The page must never scroll sideways:
+  decorations hang past the edges on purpose, and `overflow-x: clip` contains them.
+- **Layouts** (`styles.css`). Backdrops, lights and flowers run to the window's edges; what is read
+  sits in `wrap` (page content) or `panel` (cards): one column on a phone, 44rem from `md` (48rem),
+  66rem from `lg` (64rem), never wider. From `md` sections are side by side: a picture beside its
+  words, the RSVP's question beside its answers. Lines of text stay under about 65 characters.
+  - Variants for the shape of the window: `wide` (landscape with height to spare: the names on one
+    line), `short` (a phone on its side: the hero in two columns), `tiny` (the smallest phones).
+  - A string of lights across the page is a `Garland` (`fairy-lights.tsx`): more swags as the window
+    widens (`MORE_LIGHTS`), never one stretched.
+- **Touch and focus.** Everything a finger aims at is at least 44px tall, links inside sentences
+  apart. The kit's smaller controls are grown from `styles.css`: `tap-tabs` on a `GlassTabs`,
+  `tap-row` around a `Switch` or `Checkbox`. One focus ring everywhere, coloured by `--focus`: a
+  French Blue panel sets it to ivory. Whatever is dragged also has a button (the RSVP's slide to
+  send, framing a photo). Text at 200% must still fit: let rows wrap.
 - **Safari's bars.** A section meant to reach the bottom of the screen on first load is sized
   with `lvh`, which runs under Safari's floating toolbar. Keep what must be seen within
   `100svh` minus about 1.5rem.

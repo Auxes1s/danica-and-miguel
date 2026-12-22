@@ -265,3 +265,6 @@ export const wedding = {
 }
 
 export const venueById = (id: string) => wedding.venues.find((v) => v.id === id)
+
+/** A page's own title, for the browser's tab and for screen readers: "Details · Danica & Miguel". */
+export const pageTitle = (page: string) => `${page} · ${wedding.couple.first} & ${wedding.couple.second}`

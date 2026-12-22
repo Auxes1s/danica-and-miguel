@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 
 import { EmptyPicture, Peg, Print, TwineCord, TwinePin } from '@/components/site/twine'
@@ -26,9 +26,15 @@ const STIFFNESS = [92, 106, 86, 102, 96]
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
 const photos = wedding.photos
-// Each horizontal SVG unit is 1% of the carousel's width. The first and last snap
-// points sit half a viewport in from their respective ends.
-const STEP = 62
+// Each horizontal SVG unit is 1% of the carousel's width. `step` is from one print to the next;
+// `lead` is from the end of the line to the first. On a phone a print stands in the middle at a
+// time; a tablet shows three, and a desktop all five of the couple's at once.
+const HANGS = {
+  phone: { step: 62, lead: 50 },
+  tablet: { step: 31, lead: 19 },
+  desktop: { step: 19, lead: 12 },
+}
+type Hang = (typeof HANGS)[keyof typeof HANGS]
 const ANCHOR_INSET = 7
 const ANCHOR_Y = 14
 const SAG = 34
@@ -36,11 +42,11 @@ const SAG = 34
 const MAX_DOTS = 7
 
 /** The twine for `count` prints: its length, its path, and how far down it is at each peg. */
-function twine(count: number) {
-  const width = 100 + Math.max(0, count - 1) * STEP
+function twine(count: number, { step, lead }: Hang) {
+  const width = Math.max(100, 2 * lead + Math.max(0, count - 1) * step)
   const d = `M ${ANCHOR_INSET} ${ANCHOR_Y} Q ${width / 2} ${ANCHOR_Y + 2 * SAG} ${width - ANCHOR_INSET} ${ANCHOR_Y}`
   const pegY = (index: number) => {
-    const offset = (50 + index * STEP - width / 2) / (width / 2 - ANCHOR_INSET)
+    const offset = (lead + index * step - width / 2) / (width / 2 - ANCHOR_INSET)
     return ANCHOR_Y + SAG * (1 - offset ** 2)
   }
   return { width, d, pegY }
@@ -101,7 +107,22 @@ export function PhotoStrip() {
 
   const count = firstGuest + guests.length
   const lastPhoto = Math.max(0, count - 1)
-  const line = twine(count)
+  const [hang, setHang] = useState<Hang>(HANGS.phone)
+  useLayoutEffect(() => {
+    const tablet = window.matchMedia('(min-width: 48rem)')
+    const desktop = window.matchMedia('(min-width: 64rem)')
+    const pick = () => setHang(desktop.matches ? HANGS.desktop : tablet.matches ? HANGS.tablet : HANGS.phone)
+    pick()
+    tablet.addEventListener('change', pick)
+    desktop.addEventListener('change', pick)
+    return () => {
+      tablet.removeEventListener('change', pick)
+      desktop.removeEventListener('change', pick)
+    }
+  }, [])
+  const line = twine(count, hang)
+  // Every print is in view at once: nothing to scroll, so no dots or arrows either.
+  const scrolls = lastPhoto > 0 && line.width > 100
 
   useEffect(() => {
     const el = scroller.current
@@ -211,7 +232,7 @@ export function PhotoStrip() {
       cancelAnimationFrame(jumpFrame.current)
       stopSway()
     }
-  }, [lastPhoto])
+  }, [lastPhoto, hang])
 
   function goToPhoto(index: number) {
     const el = scroller.current
@@ -234,22 +255,22 @@ export function PhotoStrip() {
   if (!photos.length) return null
 
   return (
-    <section ref={section} aria-labelledby="photos" className="mt-20">
+    <section ref={section} aria-labelledby="photos" className="mt-20 md:mt-28">
       <div className="px-6">
         <Heading id="photos" eyebrow="Engagement photos">
           A few <em className="text-ink">favourites</em>
         </Heading>
       </div>
       <div
-        className="photo-strip reveal relative isolate mx-4 mt-8 overflow-clip rounded-t-[50%_3.75rem] rounded-b-[2rem] bg-linear-to-b from-mist/75 via-ivory to-linen pt-7 pb-3 ring-1 ring-gold/30 ring-inset"
-        style={{ '--photo-step': `${STEP}cqw` } as CSSProperties}
+        className="photo-strip reveal panel relative isolate mt-8 overflow-clip rounded-t-[50%_3.75rem] rounded-b-[2rem] bg-linear-to-b from-mist/75 via-ivory to-linen pt-7 pb-3 ring-1 ring-gold/30 ring-inset"
+        style={{ '--photo-step': `${hang.step}cqw`, '--photo-lead': `${hang.lead}cqw` } as CSSProperties}
       >
         <div
           ref={scroller}
           id="engagement-photo-strip"
           role="region"
           aria-label="Engagement photos"
-          tabIndex={lastPhoto > 0 ? 0 : undefined}
+          tabIndex={scrolls ? 0 : undefined}
           className="photo-strip-scroller snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] focus-visible:-outline-offset-2 motion-safe:scroll-smooth [&::-webkit-scrollbar]:hidden"
         >
           <div className="relative w-max overflow-clip">
@@ -330,7 +351,7 @@ export function PhotoStrip() {
             </ul>
           </div>
         </div>
-        {lastPhoto > 0 && count > MAX_DOTS && (
+        {scrolls && count > MAX_DOTS && (
           <div role="group" aria-label="Choose a photo" className="flex items-center justify-center gap-1">
             <button
               type="button"
@@ -357,7 +378,7 @@ export function PhotoStrip() {
             </button>
           </div>
         )}
-        {lastPhoto > 0 && count <= MAX_DOTS && (
+        {scrolls && count <= MAX_DOTS && (
           <div role="group" aria-label="Choose a photo" className="flex justify-center">
             {Array.from({ length: count }, (_, i) => (
               <button

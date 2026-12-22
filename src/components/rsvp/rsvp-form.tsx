@@ -70,6 +70,9 @@ function replyFrom(party: Party, d: Draft): Reply {
   }
 }
 
+/** The question beside its answers, from 48rem up; the footer keeps to the same two columns. */
+const COLUMNS = 'md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-x-12 lg:gap-x-20'
+
 type Step = 'attending' | 'dinner' | 'extras' | 'photo' | 'review'
 
 /**
@@ -169,13 +172,13 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="pt-safe flex items-center gap-3 px-5">
-        <GlassButton size="md" material="tinted" aria-label="Close the RSVP" className="w-10 bg-white !px-0 text-ink" disabled={sending || hanging} onClick={onExit}>
+      <header className="wrap pt-safe flex items-center gap-3 px-5 md:px-0 md:pt-14 short:pt-5">
+        <GlassButton size="md" material="tinted" aria-label="Close the RSVP" className="h-11! w-11 bg-white !px-0 text-ink" disabled={sending || hanging} onClick={onExit}>
           <HugeiconsIcon icon={Cancel01Icon} />
         </GlassButton>
         <p className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{party.label}</p>
       </header>
-      <div className="mt-4 flex gap-1.5 px-5 short:mt-2" aria-hidden>
+      <div className="wrap mt-4 flex gap-1.5 px-5 md:px-0 short:mt-2" aria-hidden>
         {steps.map((s, i) => (
           <span key={s} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= at ? 'bg-french' : 'bg-french/15'}`} />
         ))}
@@ -185,15 +188,16 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
       </p>
 
       {/* Room at its foot for the message over the buttons (up to two lines), so at the end of a
-          long step it never covers the last of the step. */}
-      <section key={step} className="rsvp-step flex-1 px-5 pt-7 pb-20 short:pt-3 short:pb-16">
+          long step it never covers the last of the step. From 48rem up the question stands on the
+          left and its answers, with the buttons under them, on the right. */}
+      <section key={step} className={`rsvp-step wrap flex-1 px-5 pt-7 pb-20 md:flex-none md:px-0 md:pt-14 short:pt-5 short:pb-16 ${COLUMNS}`}>
         {step === 'attending' && (
           <>
             <StepTitle ref={heading} title="Will you join us?" lead={`${formatLongDate(wedding.startsAt)} · ${wedding.city}`} />
-            <ul className="mt-6 flex flex-col gap-3 short:mt-4">
+            <ul className="mt-6 flex flex-col gap-3 md:mt-0">
               {party.guests.map((g) => (
-                <li key={g.id} className="flex items-center justify-between gap-3 rounded-3xl bg-linen/85 py-3 pr-3 pl-5">
-                  <p className="min-w-0 font-serif text-2xl leading-tight wrap-anywhere text-ink">{g.name}</p>
+                <li key={g.id} className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-linen/85 py-3 pr-3 pl-5">
+                  <p className="min-w-[min(100%,7rem)] flex-1 font-serif text-2xl leading-tight wrap-anywhere text-ink">{g.name}</p>
                   <GlassTabs
                     aria-label={`Is ${g.name} coming?`}
                     size="lg"
@@ -204,7 +208,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
                       { value: 'no', label: 'No' },
                     ]}
                     highlightClassName="bg-white"
-                    className="shrink-0"
+                    className="tap-tabs shrink-0 bg-ivory!"
                   />
                 </li>
               ))}
@@ -215,7 +219,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
         {step === 'dinner' && (
           <>
             <StepTitle ref={heading} title="Dinner" lead={wedding.rsvp.meals ? 'A meal for each guest, and anything we should know.' : 'Anything we should know about what you eat?'} />
-            <div className="mt-6 flex flex-col gap-3">
+            <div className="mt-6 flex flex-col gap-3 md:mt-0">
               {party.guests
                 .filter((g) => draft.guests[g.id]?.attending === 'yes')
                 .map((g) => {
@@ -239,7 +243,9 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
                 })}
               {party.plusOneAllowed && (
                 <Card title="Is anyone else coming with you?">
-                  <Switch label="Yes, one more guest" checked={draft.bringing} onChange={(bringing) => set({ bringing })} color={PALETTE.french} theme="light" />
+                  <div className="tap-row -my-2">
+                    <Switch label="Yes, one more guest" checked={draft.bringing} onChange={(bringing) => set({ bringing })} color={PALETTE.french} theme="light" />
+                  </div>
                   {draft.bringing && (
                     <>
                       <Field name="plus-one" className="flex flex-col gap-2">
@@ -280,7 +286,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
         {step === 'extras' && (
           <>
             <StepTitle ref={heading} title={anyone ? 'A few last things' : 'Anything to tell us?'} lead="All optional." />
-            <div className="mt-6 flex flex-col gap-6">
+            <div className="mt-6 flex flex-col gap-6 md:mt-0">
               {anyone && (
                 <Field name="song" className="flex flex-col gap-2">
                   <FieldLabel className="px-1 text-sm font-medium text-ink">A song that gets you dancing</FieldLabel>
@@ -310,7 +316,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
                   value={draft.message}
                   onChange={(e) => set({ message: e.target.value })}
                   placeholder="Wishes, advice, a memory…"
-                  className="w-full resize-none rounded-[1.5rem] border border-ink/10 bg-linen/85 p-4 text-base text-ink placeholder:text-ink-soft/70 focus:border-french/40 focus:outline-none"
+                  className="w-full resize-none rounded-[1.5rem] border border-ink/10 bg-linen/85 p-4 text-base text-ink placeholder:text-ink-soft"
                 />
               </div>
               <Field name="email" className="flex flex-col gap-2">
@@ -345,11 +351,13 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
               title="A photo with us?"
               lead={line.view === 'hung' ? 'Thank you! It’s up on our line, with the lights on.' : (line.prompt?.ask ?? 'Hang a photo of you with Danica, Miguel, or both of us on our line.')}
             />
-            <PhotoPromptTabs line={line} className="mt-5 short:mt-3" />
-            <PhotoCard line={line} className="mt-4" />
-            <div className="mt-3 flex flex-col gap-1.5">
-              {line.view === 'empty' && line.hung.length === 0 && <p className="text-center text-sm text-ink-soft">No photo to hand? Continue, and add one later from your confirmation.</p>}
-              <PhotoDemoNote line={line} />
+            <div>
+              <PhotoPromptTabs line={line} className="mt-5 md:mt-0" />
+              <PhotoCard line={line} className="mt-4" />
+              <div className="mt-3 flex flex-col gap-1.5">
+                {line.view === 'empty' && line.hung.length === 0 && <p className="text-center text-sm text-ink-soft">No photo to hand? Continue, and add one later from your confirmation.</p>}
+                <PhotoDemoNote line={line} />
+              </div>
             </div>
           </>
         )}
@@ -357,7 +365,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
         {step === 'review' && (
           <>
             <StepTitle ref={heading} title="Ready to send?" lead={`Check your reply, then slide to send it. You can change it until ${formatShortDate(wedding.rsvp.deadline)}.`} />
-            <div className="mt-6">
+            <div className="mt-6 md:mt-0">
               <ReplySummary party={party} reply={reply} photos={line.hung} />
             </div>
           </>
@@ -367,8 +375,8 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
       {/* Back, and Continue or the slide that sends the reply, at the foot of the step. In the page,
           not pinned: a pinned bar near the bottom edge makes iOS 26 Safari paint a solid band
           behind its toolbar. */}
-      <footer ref={foot} className="px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)] short:pb-[max(env(safe-area-inset-bottom),1.5rem)]">
-        <div className="relative flex items-center gap-2">
+      <footer ref={foot} className={`wrap px-5 md:px-0 pb-[calc(env(safe-area-inset-bottom)+2rem)] md:pb-16 short:pb-[max(env(safe-area-inset-bottom),1.5rem)] ${COLUMNS}`}>
+        <div className="relative flex items-start gap-2 md:col-start-2">
           {/* What stops the guest lies over the room above the buttons: it takes none, so the
               buttons never move under the thumb. */}
           {notice && (
@@ -387,6 +395,7 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
             <SendSlide
               code={party.code}
               reply={reply}
+              sending={sending}
               onSent={onSent}
               onSending={() => {
                 setProblem('')
@@ -415,12 +424,12 @@ export function RsvpForm({ lookup, onSent, onExit }: { lookup: Lookup; onSent: (
 
 function StepTitle({ title, lead, ref }: { title: string; lead?: string; ref?: Ref<HTMLHeadingElement> }) {
   return (
-    <>
+    <div>
       <h1 ref={ref} tabIndex={-1} className="font-serif text-title text-french outline-none">
         {title}
       </h1>
-      {lead && <p className="mt-2 text-ink-soft">{lead}</p>}
-    </>
+      {lead && <p className="mt-2 text-ink-soft md:mt-4 md:text-lead">{lead}</p>}
+    </div>
   )
 }
 
@@ -437,10 +446,12 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 function Needs(props: { name: string; needs: boolean; dietary: string[]; note: string; onNeeds: (v: boolean) => void; onDietary: (v: string[]) => void; onNote: (v: string) => void }) {
   return (
     <>
-      <Switch label="Dietary needs or allergies" checked={props.needs} onChange={props.onNeeds} color={PALETTE.french} theme="light" />
+      <div className="tap-row -my-2">
+        <Switch label="Dietary needs or allergies" checked={props.needs} onChange={props.onNeeds} color={PALETTE.french} theme="light" />
+      </div>
       {props.needs && (
         <>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-3">
+          <div className="tap-row grid grid-cols-2 gap-x-3 pl-2.5">
             {wedding.rsvp.dietary.map((d) => (
               <Checkbox
                 key={d.value}
@@ -473,16 +484,19 @@ function notSent(error: unknown) {
  * reply is saved, a wave in the wedding's colours turns the page into the confirmation. Where
  * the wave can't play (reduced motion, no WebGL, no view transitions) the page just turns.
  * If it isn't saved, the thumb springs back and `onError` says why, in the step's own message
- * above the buttons (a toast would need a toaster pinned to the screen).
+ * above the buttons (a toast would need a toaster pinned to the screen). For a guest who can't
+ * drag, a plain button under the slide sends the same reply.
  */
-function SendSlide({ code, reply, onSent, onSending, onError }: {
+function SendSlide({ code, reply, sending, onSent, onSending, onError }: {
   code: string
   reply: Reply
+  sending: boolean
   onSent: (saved: SavedReply) => void
   onSending: () => void
   onError: (message: string) => void
 }) {
   const box = useRef<HTMLDivElement>(null)
+  const [tapped, setTapped] = useState(false)
   const slider = () => box.current?.querySelector('[role="slider"]') ?? null
   useEffect(() => {
     const control = slider()
@@ -514,12 +528,21 @@ function SendSlide({ code, reply, onSent, onSending, onError }: {
     return work
   }
 
+  const tap = () => {
+    setTapped(true)
+    send().catch((error: unknown) => {
+      setTapped(false)
+      onError(notSent(error))
+    })
+  }
+
   return (
-    <div ref={box} data-sweep-keep="" className="min-w-0 flex-1">
+    <div ref={box} data-sweep-keep="" className="min-w-0 flex-1 text-center">
       <GlassSlideToConfirm
         size="md"
         fillClassName="bg-french text-ivory"
         pendingLabel="Sending"
+        disabled={tapped}
         successLabel="Sent"
         errorLabel="Not sent. Slide again"
         onConfirm={send}
@@ -527,6 +550,9 @@ function SendSlide({ code, reply, onSent, onSending, onError }: {
       >
         Slide to send
       </GlassSlideToConfirm>
+      <button type="button" disabled={sending} onClick={tap} className="mt-1 min-h-11 cursor-pointer px-3 text-sm text-ink-soft underline underline-offset-4 disabled:cursor-default">
+        {tapped ? 'Sending…' : 'Or tap here to send'}
+      </button>
     </div>
   )
 }

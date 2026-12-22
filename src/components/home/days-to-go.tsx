@@ -53,9 +53,9 @@ export function DaysToGo({ className = '', onKiss }: { className?: string; onKis
       {/* The two of them and the line fill the room: a box placed by insets, which are measured off
           the room as it was laid out, so the pair's height can be a share of it (the box's height
           less the line), between a floor and a ceiling. A little air over his head, and under the line. */}
-      <div className="absolute inset-x-0 top-[3%] bottom-2.5 flex flex-col items-center justify-center">
+      <div className="absolute inset-x-0 top-[3%] bottom-2.5 flex flex-col items-center justify-center short:flex-col-reverse short:gap-2">
         {/* They rise in just after the buttons under them (their own `--after`, not the words'). */}
-        <CoupleInLights onKiss={onKiss} className="enter h-[calc(100%-1.375rem)] max-h-64 min-h-14 shrink-0 [--after:1300ms]" />
+        <CoupleInLights onKiss={onKiss} className="enter h-[calc(100%-1.375rem)] max-h-64 min-h-14 shrink-0 wide:max-h-96 [--after:1300ms]" />
         {/* The spacing after the last letter would pull the line off centre: the same again before the first. `--after`, set above, is inherited. */}
         <p className="mt-1.5 h-4 shrink-0 pl-[0.28em] text-eyebrow leading-4 font-medium whitespace-nowrap text-ivory uppercase">{shown && <span className="enter inline-block">{line}</span>}</p>
       </div>
